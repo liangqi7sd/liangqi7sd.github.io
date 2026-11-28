@@ -187,6 +187,7 @@
     border:1px solid var(--line-soft);border-radius:10px;
     background:#f7f6f1;overflow:hidden;touch-action:pan-y;
   }
+  .m-carousel--portrait{aspect-ratio:2/3;}
   .m-carousel-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.22,.61,.36,1);will-change:transform;}
   .m-slide{flex:0 0 100%;height:100%;margin:0;}
   .m-slide .case-shot{height:100%;margin:0;justify-content:stretch;}
@@ -428,8 +429,31 @@
           </figure>
         </div>
       </div>
-      <h3>3.2 Anima</h3>
-      <ul><li>主打：动漫、二次元、插画和角色，支持标签式和自然语言两种写法。</li><li>强项：画风稳定，多人同框、角色区分比 SDXL／Illustrious 系更准；很轻量，6–8GB 显存就能跑、能练微调。</li><li>局限：不适合写实；目前没有正式第三方跑分，以社区口碑为主。</li></ul>
+      <div class="dossier-featured">
+        <div class="dossier-text">
+          <h3>3.2 Anima</h3>
+          <ul><li>主打：动漫、二次元、插画和角色，支持标签式和自然语言两种写法。</li><li>强项：画风稳定，多人同框、角色区分比 SDXL／Illustrious 系更准；很轻量，6–8GB 显存就能跑、能练微调。</li><li>局限：不适合写实；目前没有正式第三方跑分，以社区口碑为主。</li></ul>
+        </div>
+        <div class="case-media">
+          <div class="m-carousel m-carousel--portrait" aria-roledescription="carousel" aria-label="Anima 作品轮播">
+            <div class="m-carousel-track">
+              <figure class="m-slide"><a class="case-shot" href="cases/anima-1.jpg" target="_blank" rel="noopener"><img src="cases/anima-1.jpg" alt="Anima 案例：紫瞳少女坐在控制室操作台前，二次元插画" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/anima-2.jpg" target="_blank" rel="noopener"><img src="cases/anima-2.jpg" alt="Anima 案例：银发少女立于水面，发间蓝色火焰，奇幻立绘" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/anima-3.jpg" target="_blank" rel="noopener"><img src="cases/anima-3.jpg" alt="Anima 案例：黑发红瞳少女在水池边，背光与彩虹" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/anima-4.jpg" target="_blank" rel="noopener"><img src="cases/anima-4.jpg" alt="Anima 案例：红发戴光环的少女走在街道上，金色逆光" decoding="async"></a></figure>
+            </div>
+            <div class="m-carousel-ctrls">
+              <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
+              <div class="m-dots"></div>
+              <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
+            </div>
+          </div>
+          <figure class="m-fixed">
+            <img src="cases/anima-comfy.png" alt="ComfyUI 中运行 Anima：全家桶总控工作流，右侧预览二次元角色立绘" decoding="async">
+            <figcaption>ComfyUI 里跑 Anima：全家桶总控工作流（正向／负向提示词 + LoRA），直接出二次元角色立绘。</figcaption>
+          </figure>
+        </div>
+      </div>
       <h3>3.3 Krea 2</h3>
       <ul><li>主打：“为美感而生”：参考图风格迁移、多图 moodboard 融合、可调滑块。</li><li>强项：风格还原度在专项评测里排第 2（与 GPT Image 2 仅差 0.14）；约 15 秒出图。</li><li>局限：通用文生图口碑中等偏上（AA 榜约 1035 分），不是排版强项。</li></ul>
       <h3>3.4 MiniMax H3-Image</h3>
@@ -512,59 +536,65 @@
 
 <script>
 (function () {
-  var carousel = document.querySelector('.m-carousel');
-  if (!carousel) return;
-  var track = carousel.querySelector('.m-carousel-track');
-  var slides = track ? Array.prototype.slice.call(track.children) : [];
-  var prev = carousel.querySelector('.m-arrow[data-dir="-1"]');
-  var next = carousel.querySelector('.m-arrow[data-dir="1"]');
-  var dotsBox = carousel.querySelector('.m-dots');
-  if (!track || !slides.length || !dotsBox) return;
+  var DELAY = 3600;
+  var instances = [];
 
-  var index = 0, timer = null, DELAY = 3600;
+  function initCarousel(carousel) {
+    var track = carousel.querySelector('.m-carousel-track');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    var prev = carousel.querySelector('.m-arrow[data-dir="-1"]');
+    var next = carousel.querySelector('.m-arrow[data-dir="1"]');
+    var dotsBox = carousel.querySelector('.m-dots');
+    if (!track || !slides.length || !dotsBox) return;
 
-  var dots = slides.map(function (_, i) {
-    var dot = document.createElement('button');
-    dot.type = 'button';
-    dot.className = 'm-dot' + (i === 0 ? ' on' : '');
-    dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
-    dot.addEventListener('click', function () { go(i); restart(); });
-    dotsBox.appendChild(dot);
-    return dot;
-  });
+    var index = 0, timer = null;
 
-  function render() {
-    track.style.transform = 'translateX(' + (-index * 100) + '%)';
-    dots.forEach(function (d, i) { d.classList.toggle('on', i === index); });
-  }
-  function go(i) { index = (i + slides.length) % slides.length; render(); }
-  function stop() { if (timer) { window.clearInterval(timer); timer = null; } }
-  function start() { stop(); timer = window.setInterval(function () { go(index + 1); }, DELAY); }
-  function restart() { start(); }
+    var dots = slides.map(function (_, i) {
+      var dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'm-dot' + (i === 0 ? ' on' : '');
+      dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
+      dot.addEventListener('click', function () { go(i); restart(); });
+      dotsBox.appendChild(dot);
+      return dot;
+    });
 
-  if (prev) prev.addEventListener('click', function () { go(index - 1); restart(); });
-  if (next) next.addEventListener('click', function () { go(index + 1); restart(); });
-  carousel.addEventListener('mouseenter', stop);
-  carousel.addEventListener('mouseleave', start);
-  carousel.addEventListener('focusin', stop);
-  carousel.addEventListener('focusout', start);
+    function render() {
+      track.style.transform = 'translateX(' + (-index * 100) + '%)';
+      dots.forEach(function (d, i) { d.classList.toggle('on', i === index); });
+    }
+    function go(i) { index = (i + slides.length) % slides.length; render(); }
+    function stop() { if (timer) { window.clearInterval(timer); timer = null; } }
+    function start() { stop(); timer = window.setInterval(function () { go(index + 1); }, DELAY); }
+    function restart() { start(); }
 
-  var sx = null;
-  carousel.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; stop(); }, { passive: true });
-  carousel.addEventListener('touchend', function (e) {
-    if (sx === null) return;
-    var dx = e.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
-    sx = null;
+    if (prev) prev.addEventListener('click', function () { go(index - 1); restart(); });
+    if (next) next.addEventListener('click', function () { go(index + 1); restart(); });
+    carousel.addEventListener('mouseenter', stop);
+    carousel.addEventListener('mouseleave', start);
+    carousel.addEventListener('focusin', stop);
+    carousel.addEventListener('focusout', start);
+
+    var sx = null;
+    carousel.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; stop(); }, { passive: true });
+    carousel.addEventListener('touchend', function (e) {
+      if (sx === null) return;
+      var dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+      sx = null;
+      start();
+    }, { passive: true });
+
+    render();
     start();
-  }, { passive: true });
+    instances.push({ stop: stop, start: start });
+  }
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stop(); else start();
+    instances.forEach(function (it) { if (document.hidden) it.stop(); else it.start(); });
   });
 
-  render();
-  start();
+  Array.prototype.forEach.call(document.querySelectorAll('.m-carousel'), initCarousel);
 })();
 </script>
 
