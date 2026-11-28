@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第三次作业：AI绘画大师</title>
+<meta name="description" content="MOSS-Image、Anima、Krea 2、MiniMax H3-Image 四个开源图像生成模型的综合能力对比分析。">
+<style>
+  :root{
+    --ink:#1d211e;
+    --ink-soft:#3c433e;
+    --ink-mute:#6f766f;
+    --line:#e4e3dc;
+    --line-soft:#eeede7;
+    --bg:#ffffff;
+    --accent:#2f6f5e;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:17px;
+    line-height:1.9;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:#e9f1ed;color:#1f4e40;}
+  .wrap{max-width:760px;margin:0 auto;padding:0 22px 96px;}
+
+  .page-head{padding:64px 0 34px;border-bottom:1px solid var(--line);margin-bottom:44px;}
+  .page-head h1{
+    margin:0;
+    font-size:clamp(22px,3.4vw,27px);
+    font-weight:650;
+    line-height:1.45;
+    letter-spacing:.005em;
+  }
+
+  .doc-head{margin:0 0 44px;}
+  .doc-title{margin:0 0 10px;font-size:clamp(20px,2.6vw,23px);font-weight:600;line-height:1.5;}
+  .doc-sub{margin:0;font-weight:600;color:var(--ink-soft);font-size:16px;line-height:1.7;}
+  .doc-meta{margin:6px 0 0;color:var(--ink-mute);font-size:13.5px;line-height:1.7;font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;}
+
+  h2{
+    margin:56px 0 18px;
+    font-size:21px;
+    font-weight:600;
+    line-height:1.5;
+    letter-spacing:.01em;
+  }
+  h3{margin:34px 0 10px;font-size:17.5px;font-weight:600;line-height:1.6;}
+
+  p{margin:0 0 15px;text-align:justify;text-justify:inter-ideograph;}
+  strong{font-weight:600;}
+
+  ul{margin:0 0 16px;padding-left:1.25em;}
+  li{margin:0 0 8px;text-align:justify;text-justify:inter-ideograph;}
+  li::marker{color:var(--ink-mute);}
+
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(47,111,94,.28);word-break:break-all;}
+  a:hover{border-bottom-color:var(--accent);}
+
+  .table-wrap{margin:18px 0 26px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{
+    width:100%;border-collapse:collapse;
+    font-size:13.5px;line-height:1.65;
+    min-width:520px;
+  }
+  th,td{
+    padding:9px 12px;
+    border-bottom:1px solid var(--line-soft);
+    text-align:left;
+    vertical-align:top;
+  }
+  th{
+    background:#f7f7f3;
+    font-weight:600;
+    color:var(--ink-soft);
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  td:first-child{color:var(--ink-soft);}
+  tr:last-child td{border-bottom:1px solid var(--line);}
+
+  @media (max-width:600px){
+    body{font-size:16px;}
+    .wrap{padding:0 18px 72px;}
+    .page-head{padding:44px 0 26px;margin-bottom:34px;}
+    h2{margin-top:44px;font-size:19px;}
+    .table-wrap{margin-left:-18px;margin-right:-18px;padding:0 18px;}
+  }
+  @media print{
+    body{font-size:11.5pt;line-height:1.75;}
+    .page-head{padding-top:0;}
+    h2{page-break-after:avoid;}
+    .table-wrap{overflow:visible;}
+    table{min-width:0;font-size:9.5pt;}
+    a{color:var(--ink);border-bottom:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="page-head">
+    <h1>第三次作业：AI绘画大师</h1>
+  </header>
+  <article>
+    <div class="doc-head"><h2 class="doc-title">图像生成模型综合能力对比分析</h2><p class="doc-sub">MOSS-Image · Anima · Krea 2 · MiniMax H3-Image</p><p class="doc-meta">版本 v0.2（初稿）｜日期 2026-11-28｜主基准：Artificial Analysis（AA）图像竞技场 + 专项评测</p></div>
+    <h2>摘要（Executive Summary）</h2>
+    <p>本报告对四个开源图像生成模型——MOSS-Image、Anima、Krea 2、MiniMax H3-Image——的综合能力做横向对比。需说明：你最初列出的对象实际为 4 个模型（“animal”更正为 Anima 后），本报告全部纳入。</p>
+    <p>权威标准：以独立第三方评测平台 Artificial Analysis（AA）的图像竞技场为主，辅以几项专项评测（组合性、长文本、布局、文字渲染、风格迁移）。</p>
+    <p>核心结论：四个模型各有专长、互为补充，没有“全能第一”。综合能力排序约为 <strong>MiniMax H3-Image &gt; Krea 2 &gt; MOSS-Image ≈ Anima</strong>；但在各自擅长的领域，每个都是第一梯队：</p>
+    <ul><li><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</li><li><strong>Anima</strong>动漫／二次元／插画／角色 →</li><li><strong>Krea 2</strong>美感／风格迁移／创意 →</li><li><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</li></ul>
+    <p>本稿开篇新增「四模型画风迁移能力」专题分析（见第一节），承接原有评测标准、模型档案、能力对比与选型建议。</p>
+    <h2>一、四模型画风迁移能力分析</h2>
+    <p>先厘清概念：画风迁移指“保留内容、改变画风”——给一张内容图，再给一张或多张风格参考图，输出既保住原画面结构、又换上参考画风的结果。它和“文生图里用文字指定画风”不是一回事：后者是风格控制，前者是图→图的画风迁移，属于“改图”能力的一个子集。</p>
+    <p>四个模型在这项能力上差别极大，本质取决于“是否原生支持参考图／图生图”：</p>
+    <ul><li><strong>MiniMax H3-Image（最通用）</strong>原生支持参考图＋改图，最多 16 张参考图，AA 图像编辑榜“可下载模型第一”（Elo 1138）。画风迁移是它“改图”能力里的一个子集：既能换画风，也能换背景、改字、局部编辑，还可融合多张风格参考图。</li><li><strong>Krea 2（专项还原度最强）</strong>风格迁移是招牌能力——AA 风格迁移专项第 2（与 GPT Image 2 仅差 0.14）。主打参考图风格迁移、多图 moodboard 融合、可调滑块，专为“风格／美感优先”的创作设计。</li><li><strong>Anima（非原生，仅限二次元）</strong>“画风稳定”是它文生图的风格控制优势（用标签指定二次元画风），并非图→图画风迁移；无原生参考图／改图能力。</li><li><strong>MOSS-Image（无此能力）</strong>纯文生图，无参考图输入、无图生图；只能用文字描述画风，无法做画风迁移。</li></ul>
+    <div class="table-wrap"><table><tr><th>模型</th><th>图→图</th><th>风格参考图</th><th>画风迁移表现</th><th>定位</th></tr><tr><td>MiniMax H3-Image</td><td>是（改图）</td><td>≤16 张</td><td>AA 编辑 #1，通用最强</td><td>通用</td></tr><tr><td>Krea 2</td><td>是（风格迁移）</td><td>多图 moodboard</td><td>专项 #2（差 0.14）</td><td>风格／美感</td></tr><tr><td>Anima</td><td>否（文生图）</td><td>无</td><td>仅二次元画风（标签控制）</td><td>动漫</td></tr><tr><td>MOSS-Image</td><td>否（文生图）</td><td>无</td><td>无</td><td>排版／文字</td></tr></table></div>
+    <p>结论：具备原生画风迁移的只有 Krea 2 和 H3-Image，二者侧重不同——Krea 2 专项还原度最强（AA 风格迁移 #2），H3-Image 通用性最强（编辑 #1、≤16 参考图，画风迁移只是其改图能力的一个子项）；MOSS-Image 与 Anima 基本不具备原生画风迁移（前者无参考图能力，后者仅限二次元画风的文生图控制）。</p>
+    <p>承接说明：画风迁移只是“风格／改图”能力里的一个子项，不能替代对模型的整体判断。以下按权威标准（AA 盲测 Elo ＋ 专项评测）展开全文对比；画风迁移的“图→图”能力在第四节 4.2 表中体现为“参考图／改图”与“风格控制／风格迁移”两行。</p>
+    <h2>二、评测标准说明（权威标准）</h2>
+    <p>主标准：Artificial Analysis（AA）图像竞技场——全球最权威的独立第三方图像评测。靠海量用户盲测投票给模型打 Elo 分（相对分，非绝对分），分“文生图”和“图像编辑”两个榜单，每周更新。本报告数据截至 2026 年 11 月中旬。</p>
+    <p>补充：AA 只反映“大家更喜欢哪张图”，所以再配合几项专项评测，覆盖组合性、文字渲染、布局、风格迁移、二次元画风等能力。</p>
+    <p>说明：MOSS-Image 与 Anima 还没进 AA 主榜，其数据来自官方／社区专项评测，和 AA 的 Elo 分不能直接换算；多维度评分为主观判断，标注“初稿、待实测验证”。</p>
+    <h2>三、模型档案（附对应生成图案例）</h2>
+    <h3>3.1 MOSS-Image（开源，可商用）</h3>
+    <ul><li>主打：海报、信息图、漫画、UI 这类“文字多、要排版”的图，支持中英文长文字，还能用结构化 JSON 精确摆位置。</li><li>强项：长文字渲染得分 96.3（开源新纪录）、版面布局控制领先。</li><li>局限：只能文生图；提示词增强要借助外部大模型。</li></ul>
+    <h3>3.2 Anima</h3>
+    <ul><li>主打：动漫、二次元、插画和角色，支持标签式和自然语言两种写法。</li><li>强项：画风稳定，多人同框、角色区分比 SDXL／Illustrious 系更准；很轻量，6–8GB 显存就能跑、能练微调。</li><li>局限：不适合写实；目前没有正式第三方跑分，以社区口碑为主。</li></ul>
+    <h3>3.3 Krea 2</h3>
+    <ul><li>主打：“为美感而生”：参考图风格迁移、多图 moodboard 融合、可调滑块。</li><li>强项：风格还原度在专项评测里排第 2（与 GPT Image 2 仅差 0.14）；约 15 秒出图。</li><li>局限：通用文生图口碑中等偏上（AA 榜约 1035 分），不是排版强项。</li></ul>
+    <h3>3.4 MiniMax H3-Image</h3>
+    <ul><li>主打：文生图 + 参考图 + 改图三合一，写实和速度都强。</li><li>强项：AA 文生图、图像编辑两个榜都是“可下载模型第一”（文生图 1066、编辑 1138）；10 秒出 4K（4096×4096）；最多 16 张参考图；指令遵循开源领先。</li><li>局限：不擅长长文字排版；单张成本略高。</li></ul>
+    <h2>四、多维度能力对比</h2>
+    <h3>4.1 关键指标总表</h3>
+    <div class="table-wrap"><table><tr><th>项目</th><th>MOSS-Image</th><th>Anima</th><th>Krea 2</th><th>MiniMax H3-Image</th></tr><tr><td>参数规模</td><td>5B</td><td>约 2B</td><td>约 12–13B</td><td>未公开</td></tr><tr><td>开源</td><td>Apache-2.0（可商用）</td><td>开源</td><td>开源</td><td>开源</td></tr><tr><td>主打</td><td>长文字 / 排版</td><td>动漫 / 插画</td><td>风格 / 美感</td><td>通用 / 写实 / 改图</td></tr><tr><td>参考图 / 改图</td><td>无</td><td>无</td><td>风格参考</td><td>有（≤16 图）</td></tr><tr><td>权威跑分</td><td>长文字 96.3</td><td>无正式跑分</td><td>AA 约 1035</td><td>AA 文生图 1066 / 编辑 1138</td></tr><tr><td>速度 / 配置</td><td>—</td><td>很低（6–8GB）</td><td>约 15 秒</td><td>10 秒 4K</td></tr></table></div>
+    <h3>4.2 能力维度评分表（主观，初稿）</h3>
+    <p>评分说明：★★★ 顶尖 ｜ ★★☆ 良好 ｜ ★☆☆ 一般 ｜ ☆☆☆ 弱 ｜ — 不适用</p>
+    <div class="table-wrap"><table><tr><th>能力维度</th><th>MOSS-Image</th><th>Anima</th><th>Krea 2</th><th>MiniMax H3-Image</th></tr><tr><td>文生图整体质量</td><td>★★☆ 未进 AA 主榜</td><td>★★☆ 垂直强</td><td>★★☆ AA≈1035</td><td>★★★ AA 1066</td></tr><tr><td>指令遵循（听话程度）</td><td>★★☆</td><td>★★☆（相对 SDXL 高）</td><td>★★☆</td><td>★★★（开源领先）</td></tr><tr><td>文字渲染（中英文）</td><td>★★★ 长文字最强</td><td>★☆☆（少量字母）</td><td>★☆☆</td><td>★★☆</td></tr><tr><td>布局 / 构图控制</td><td>★★★（结构化排版）</td><td>★★☆</td><td>★★☆</td><td>★★☆</td></tr><tr><td>风格控制 / 风格迁移</td><td>★☆☆</td><td>★★☆（画风稳定）</td><td>★★★（迁移 #2）</td><td>★★☆</td></tr><tr><td>参考图 / 改图</td><td>☆☆☆（无）</td><td>☆☆☆（无）</td><td>★★☆（风格参考）</td><td>★★★（16 图 + 改图）</td></tr><tr><td>写实感</td><td>★☆☆</td><td>☆☆☆（不擅长）</td><td>★★☆</td><td>★★★</td></tr><tr><td>动漫 / 插画</td><td>★★☆</td><td>★★★</td><td>★★☆</td><td>★★☆</td></tr><tr><td>速度 / 效率</td><td>★★☆</td><td>★★★（低显存）</td><td>★★☆（约 15s）</td><td>★★★（10s 4K）</td></tr><tr><td>多语言提示</td><td>★★★（中英长文字）</td><td>★★☆（标签 + 自然语言）</td><td>★★☆</td><td>★★☆</td></tr></table></div>
+    <h3>4.3 分维度解读</h3>
+    <ul><li>文生图质量：以 AA 用户偏好为准，H3-Image 是唯一进入并登顶“可下载模型”榜首的（文生图 1066）；Krea 2 约 1035 居中上；MOSS-Image 与 Anima 未进主榜，要看各自的专项评测。</li><li>文字与布局：MOSS-Image 在中英文长文字（96.3）与结构化排版上明显领先，是“信息密集排版”的绝对强项。</li><li>风格与美感：Krea 2 的风格迁移还原度最强（专项第 2），适合参考图驱动、美感优先的创作；Anima 则提供二次元画风的稳定复现。</li><li>改图与多参考图：只有 H3-Image 原生支持改图和最多 16 张参考图融合；其余三个都没原生改图能力（Krea 2 仅风格参考）。</li><li>效率：H3-Image 10 秒出 4K、Anima 低显存本地跑，是两条不同的“快”路径；Krea 2 约 15 秒居中。</li></ul>
+    <h2>五、选型建议（按场景）</h2>
+    <div class="table-wrap"><table><tr><th>你的需求</th><th>首选</th><th>理由</th><th>备选</th></tr><tr><td>海报／信息图／UI／长文字</td><td>MOSS-Image</td><td>长文字 + 结构化排版，开源可商用</td><td>H3-Image（改图微调）</td></tr><tr><td>二次元／插画／角色</td><td>Anima</td><td>画风稳、低显存、微调生态</td><td>Krea 2</td></tr><tr><td>风格迁移／美感创作</td><td>Krea 2</td><td>风格还原度 #2，moodboard 多图融合</td><td>H3-Image</td></tr><tr><td>写实／改图／多参考图／速度</td><td>MiniMax H3-Image</td><td>AA 双榜可下载模型 #1，10s 4K，≤16 图</td><td>—</td></tr></table></div>
+    <h2>六、数据来源与参考资料</h2>
+    <p>[1] Artificial Analysis 文生图（开放权重）榜：<a href="https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights" target="_blank" rel="noopener">https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights</a></p>
+    <p>[2] Artificial Analysis 图像编辑（开放权重）榜：<a href="https://artificialanalysis.ai/ko/image/leaderboard/editing/open-weights" target="_blank" rel="noopener">https://artificialanalysis.ai/ko/image/leaderboard/editing/open-weights</a></p>
+    <p>[3] Artificial Analysis Krea 2 Large 模型页：<a href="https://artificialanalysis.ai/image/models/krea-2-large" target="_blank" rel="noopener">https://artificialanalysis.ai/image/models/krea-2-large</a></p>
+    <p>[4] OrcaRouter《MiniMax-H3-Image 成为两大开放权重榜首》解读：<a href="https://www.orcarouter.ai/zh-CN/blog/minimax-h3-image-open-weights-number-one" target="_blank" rel="noopener">https://www.orcarouter.ai/zh-CN/blog/minimax-h3-image-open-weights-number-one</a></p>
+    <p>[5] MOSS-Image 项目页：<a href="https://openmoss.ai/MOSS-Image/" target="_blank" rel="noopener">https://openmoss.ai/MOSS-Image/</a> ｜ 代码：<a href="https://github.com/OpenMOSS/MOSS-Image" target="_blank" rel="noopener">https://github.com/OpenMOSS/MOSS-Image</a></p>
+    <p>[6] 澎湃新闻《MiniMax H3-Image 开源，10 秒内生成 4K 图像》：<a href="https://baijiahao.baidu.com/s?id=1881544476888609529" target="_blank" rel="noopener">https://baijiahao.baidu.com/s?id=1881544476888609529</a></p>
+    <p>[7] Krea 2 官方页：<a href="https://www.krea.ai/krea-2" target="_blank" rel="noopener">https://www.krea.ai/krea-2</a> ｜ 风格迁移评测：<a href="https://www.krea.ai/blog/krea-2-style-transfer-benchmark" target="_blank" rel="noopener">https://www.krea.ai/blog/krea-2-style-transfer-benchmark</a></p>
+    <p>[8] Anima 模型页（Hugging Face）：<a href="https://huggingface.co/circlestone-labs/Anima" target="_blank" rel="noopener">https://huggingface.co/circlestone-labs/Anima</a></p>
+    <p>[9] 36 氪《10 秒直出 4K 图，MiniMax 这个开源图像模型有点东西》：<a href="https://m.36kr.com/p/4065447413306505" target="_blank" rel="noopener">https://m.36kr.com/p/4065447413306505</a></p>
+    <h2>附：待补充 / 待验证事项</h2>
+    <ul><li>Anima 没有正式第三方跑分，建议用统一提示词集（写实／动漫／多人／文字）自测一轮，再纳入横向结论。</li><li>MOSS-Image 是否进 AA 主榜需持续跟踪；它的长文字／布局／偏好得分与 AA 的 Elo 分不能直接换算。</li><li>AA 榜单每周更新，本报告数据截至 2026-11 中旬；定稿前请核对最新分数、名次与区间。</li><li>各模型的微调（LoRA）生态成熟度需进一步调研补充。</li></ul>
+  </article>
+</div>
+</body>
+</html>
