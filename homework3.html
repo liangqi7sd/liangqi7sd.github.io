@@ -155,7 +155,7 @@
   a:hover{border-bottom-color:var(--accent);}
 
   /* ---------- 模型案例卡 ---------- */
-  .cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:4px 0 22px;}
+  .cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:4px 0 22px;}
   .case{
     display:flex;flex-direction:column;gap:12px;
     background:var(--surface);
@@ -169,6 +169,60 @@
   .case-shot img{
     display:block;width:auto;max-width:100%;max-height:300px;
     border-radius:8px;border:1px solid var(--line-soft);background:#f7f6f1;
+  }
+
+  /* ---------- 摘要「图一」· MOSS 精选案例（右侧轮播 + 固定工作流） ---------- */
+  .case-featured{
+    grid-column:1 / -1;
+    display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.5fr);
+    gap:20px 24px;align-items:start;
+  }
+  .case-featured .case-side{display:flex;flex-direction:column;gap:10px;}
+  .case-note{margin:0;font-size:12.5px;line-height:1.75;color:var(--ink-mute);text-align:left;}
+  .case-media{display:flex;flex-direction:column;gap:14px;min-width:0;}
+
+  .m-carousel{
+    position:relative;width:100%;max-width:340px;aspect-ratio:1/1;
+    border:1px solid var(--line-soft);border-radius:10px;
+    background:#f7f6f1;overflow:hidden;touch-action:pan-y;
+  }
+  .m-carousel-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.22,.61,.36,1);will-change:transform;}
+  .m-slide{flex:0 0 100%;height:100%;margin:0;}
+  .m-slide .case-shot{height:100%;margin:0;justify-content:stretch;}
+  .m-slide img{display:block;width:100%;height:100%;object-fit:cover;background:#f7f6f1;border:0;border-radius:0;}
+  .m-carousel-ctrls{
+    position:absolute;left:10px;right:10px;bottom:10px;z-index:2;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:5px 6px;border-radius:999px;
+    background:rgba(29,33,30,.4);backdrop-filter:blur(6px);
+    opacity:0;transition:opacity .25s ease;
+  }
+  .m-carousel:hover .m-carousel-ctrls,.m-carousel:focus-within .m-carousel-ctrls{opacity:1;}
+  .m-arrow{
+    width:26px;height:26px;flex:0 0 auto;padding:0;
+    display:grid;place-items:center;
+    border:0;border-radius:50%;background:rgba(255,255,255,.94);color:#1d211e;
+    font-size:15px;line-height:1;cursor:pointer;transition:background .2s ease;
+  }
+  .m-arrow:hover{background:#fff;}
+  .m-dots{display:flex;align-items:center;gap:6px;}
+  .m-dot{
+    width:7px;height:7px;padding:0;border:0;border-radius:50%;
+    background:rgba(255,255,255,.55);cursor:pointer;
+    transition:background .2s ease,transform .2s ease;
+  }
+  .m-dot.on{background:#fff;transform:scale(1.2);}
+
+  .m-fixed{margin:0;background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;}
+  .m-fixed img{display:block;width:100%;height:auto;background:#f7f6f1;}
+  .m-fixed figcaption{
+    margin:0;padding:9px 12px;border-top:1px solid var(--line-soft);
+    font-size:12px;line-height:1.65;color:var(--ink-mute);text-align:left;
+  }
+
+  @media (max-width:920px){
+    .cases{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .case-featured{grid-template-columns:1fr;gap:16px;}
   }
 
   .table-wrap{
@@ -329,7 +383,30 @@
       <p>本报告对四个开源图像生成模型——MOSS-Image、Anima、Krea 2、MiniMax H3-Image——的综合能力做横向对比。需说明：你最初列出的对象实际为 4 个模型（“animal”更正为 Anima 后），本报告全部纳入。</p>
       <p>权威标准：以独立第三方评测平台 Artificial Analysis（AA）的图像竞技场为主，辅以几项专项评测（组合性、长文本、布局、文字渲染、风格迁移）。</p>
       <p>核心结论：四个模型各有专长、互为补充，没有“全能第一”。综合能力排序约为 <strong>MiniMax H3-Image &gt; Krea 2 &gt; MOSS-Image ≈ Anima</strong>；但在各自擅长的领域，每个都是第一梯队：</p>
-      <div class="cases"><div class="case"><p class="case-line"><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</p><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Anima</strong>动漫／二次元／插画／角色 →</p><a class="case-shot" href="cases/anima.jpg" target="_blank" rel="noopener"><img src="cases/anima.jpg" alt="Anima 案例：控制室中的二次元少女插画" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Krea 2</strong>美感／风格迁移／创意 →</p><a class="case-shot" href="cases/krea2.jpg" target="_blank" rel="noopener"><img src="cases/krea2.jpg" alt="Krea 2 案例：车内少女与彩虹桥的参考图风格迁移" decoding="async"></a></div><div class="case"><p class="case-line"><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</p><a class="case-shot" href="cases/h3.jpg" target="_blank" rel="noopener"><img src="cases/h3.jpg" alt="MiniMax H3-Image 案例：白发兽耳少女的改图作品" decoding="async"></a></div></div>
+      <div class="cases"><div class="case case-featured">
+  <div class="case-side">
+    <p class="case-line"><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</p>
+    <p class="case-note">三张均为 MOSS-Image 直出：中文美术字、多栏正文、数据侧栏与手绘场景都能一次排好。</p>
+  </div>
+  <div class="case-media">
+    <div class="m-carousel" aria-roledescription="carousel" aria-label="MOSS-Image 作品轮播">
+      <div class="m-carousel-track">
+        <figure class="m-slide"><a class="case-shot" href="cases/moss-yinian.jpg" target="_blank" rel="noopener"><img src="cases/moss-yinian.jpg" alt="MOSS-Image 案例《一念成像》：人脸与粒子流水线融合的 AI 图像生成主视觉" decoding="async"></a></figure>
+        <figure class="m-slide"><a class="case-shot" href="cases/moss-wanxiang.jpg" target="_blank" rel="noopener"><img src="cases/moss-wanxiang.jpg" alt="MOSS-Image 案例《万相织造》：织布机把照片织成风景的手绘风海报" decoding="async"></a></figure>
+        <figure class="m-slide"><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></figure>
+      </div>
+      <div class="m-carousel-ctrls">
+        <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
+        <div class="m-dots"></div>
+        <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
+      </div>
+    </div>
+    <figure class="m-fixed">
+      <img src="cases/moss-comfy.png" alt="ComfyUI 中运行 MOSS-Image：左侧布局提示词，右侧生成预览与保存节点" decoding="async">
+      <figcaption>ComfyUI 里跑 MOSS-Image：一段布局提示词 + 一个保存节点，直接出 1024×1024。</figcaption>
+    </figure>
+  </div>
+</div><div class="case"><p class="case-line"><strong>Anima</strong>动漫／二次元／插画／角色 →</p><a class="case-shot" href="cases/anima.jpg" target="_blank" rel="noopener"><img src="cases/anima.jpg" alt="Anima 案例：控制室中的二次元少女插画" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Krea 2</strong>美感／风格迁移／创意 →</p><a class="case-shot" href="cases/krea2.jpg" target="_blank" rel="noopener"><img src="cases/krea2.jpg" alt="Krea 2 案例：车内少女与彩虹桥的参考图风格迁移" decoding="async"></a></div><div class="case"><p class="case-line"><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</p><a class="case-shot" href="cases/h3.jpg" target="_blank" rel="noopener"><img src="cases/h3.jpg" alt="MiniMax H3-Image 案例：白发兽耳少女的改图作品" decoding="async"></a></div></div>
       <p>本稿开篇新增「四模型画风迁移能力」专题分析（见第一节），承接原有评测标准、模型档案、能力对比与选型建议。</p>
       </section>
       <section class="section" id="s1">
@@ -430,6 +507,64 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', updateActive);
   updateActive();
+})();
+</script>
+
+<script>
+(function () {
+  var carousel = document.querySelector('.m-carousel');
+  if (!carousel) return;
+  var track = carousel.querySelector('.m-carousel-track');
+  var slides = track ? Array.prototype.slice.call(track.children) : [];
+  var prev = carousel.querySelector('.m-arrow[data-dir="-1"]');
+  var next = carousel.querySelector('.m-arrow[data-dir="1"]');
+  var dotsBox = carousel.querySelector('.m-dots');
+  if (!track || !slides.length || !dotsBox) return;
+
+  var index = 0, timer = null, DELAY = 3600;
+
+  var dots = slides.map(function (_, i) {
+    var dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'm-dot' + (i === 0 ? ' on' : '');
+    dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
+    dot.addEventListener('click', function () { go(i); restart(); });
+    dotsBox.appendChild(dot);
+    return dot;
+  });
+
+  function render() {
+    track.style.transform = 'translateX(' + (-index * 100) + '%)';
+    dots.forEach(function (d, i) { d.classList.toggle('on', i === index); });
+  }
+  function go(i) { index = (i + slides.length) % slides.length; render(); }
+  function stop() { if (timer) { window.clearInterval(timer); timer = null; } }
+  function start() { stop(); timer = window.setInterval(function () { go(index + 1); }, DELAY); }
+  function restart() { start(); }
+
+  if (prev) prev.addEventListener('click', function () { go(index - 1); restart(); });
+  if (next) next.addEventListener('click', function () { go(index + 1); restart(); });
+  carousel.addEventListener('mouseenter', stop);
+  carousel.addEventListener('mouseleave', start);
+  carousel.addEventListener('focusin', stop);
+  carousel.addEventListener('focusout', start);
+
+  var sx = null;
+  carousel.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; stop(); }, { passive: true });
+  carousel.addEventListener('touchend', function (e) {
+    if (sx === null) return;
+    var dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+    sx = null;
+    start();
+  }, { passive: true });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stop(); else start();
+  });
+
+  render();
+  start();
 })();
 </script>
 
