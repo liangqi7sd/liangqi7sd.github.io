@@ -155,7 +155,7 @@
   a:hover{border-bottom-color:var(--accent);}
 
   /* ---------- 模型案例卡 ---------- */
-  .cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:4px 0 22px;}
+  .cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:4px 0 22px;}
   .case{
     display:flex;flex-direction:column;gap:12px;
     background:var(--surface);
@@ -172,11 +172,12 @@
   }
 
   /* ---------- 摘要「图一」· MOSS 精选案例（右侧轮播 + 固定工作流） ---------- */
-  .case-featured{
-    grid-column:1 / -1;
-    display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.5fr);
+  .dossier-featured{
+    display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);
     gap:20px 24px;align-items:start;
   }
+  .dossier-featured h3{margin-top:0;}
+  .dossier-text{min-width:0;}
   .case-featured .case-side{display:flex;flex-direction:column;gap:10px;}
   .case-note{margin:0;font-size:12.5px;line-height:1.75;color:var(--ink-mute);text-align:left;}
   .case-media{display:flex;flex-direction:column;gap:14px;min-width:0;}
@@ -222,7 +223,7 @@
 
   @media (max-width:920px){
     .cases{grid-template-columns:repeat(2,minmax(0,1fr));}
-    .case-featured{grid-template-columns:1fr;gap:16px;}
+    .dossier-featured{grid-template-columns:1fr;gap:16px;}
   }
 
   .table-wrap{
@@ -383,30 +384,7 @@
       <p>本报告对四个开源图像生成模型——MOSS-Image、Anima、Krea 2、MiniMax H3-Image——的综合能力做横向对比。需说明：你最初列出的对象实际为 4 个模型（“animal”更正为 Anima 后），本报告全部纳入。</p>
       <p>权威标准：以独立第三方评测平台 Artificial Analysis（AA）的图像竞技场为主，辅以几项专项评测（组合性、长文本、布局、文字渲染、风格迁移）。</p>
       <p>核心结论：四个模型各有专长、互为补充，没有“全能第一”。综合能力排序约为 <strong>MiniMax H3-Image &gt; Krea 2 &gt; MOSS-Image ≈ Anima</strong>；但在各自擅长的领域，每个都是第一梯队：</p>
-      <div class="cases"><div class="case case-featured">
-  <div class="case-side">
-    <p class="case-line"><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</p>
-    <p class="case-note">三张均为 MOSS-Image 直出：中文美术字、多栏正文、数据侧栏与手绘场景都能一次排好。</p>
-  </div>
-  <div class="case-media">
-    <div class="m-carousel" aria-roledescription="carousel" aria-label="MOSS-Image 作品轮播">
-      <div class="m-carousel-track">
-        <figure class="m-slide"><a class="case-shot" href="cases/moss-yinian.jpg" target="_blank" rel="noopener"><img src="cases/moss-yinian.jpg" alt="MOSS-Image 案例《一念成像》：人脸与粒子流水线融合的 AI 图像生成主视觉" decoding="async"></a></figure>
-        <figure class="m-slide"><a class="case-shot" href="cases/moss-wanxiang.jpg" target="_blank" rel="noopener"><img src="cases/moss-wanxiang.jpg" alt="MOSS-Image 案例《万相织造》：织布机把照片织成风景的手绘风海报" decoding="async"></a></figure>
-        <figure class="m-slide"><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></figure>
-      </div>
-      <div class="m-carousel-ctrls">
-        <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
-        <div class="m-dots"></div>
-        <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
-      </div>
-    </div>
-    <figure class="m-fixed">
-      <img src="cases/moss-comfy.png" alt="ComfyUI 中运行 MOSS-Image：左侧布局提示词，右侧生成预览与保存节点" decoding="async">
-      <figcaption>ComfyUI 里跑 MOSS-Image：一段布局提示词 + 一个保存节点，直接出 1024×1024。</figcaption>
-    </figure>
-  </div>
-</div><div class="case"><p class="case-line"><strong>Anima</strong>动漫／二次元／插画／角色 →</p><a class="case-shot" href="cases/anima.jpg" target="_blank" rel="noopener"><img src="cases/anima.jpg" alt="Anima 案例：控制室中的二次元少女插画" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Krea 2</strong>美感／风格迁移／创意 →</p><a class="case-shot" href="cases/krea2.jpg" target="_blank" rel="noopener"><img src="cases/krea2.jpg" alt="Krea 2 案例：车内少女与彩虹桥的参考图风格迁移" decoding="async"></a></div><div class="case"><p class="case-line"><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</p><a class="case-shot" href="cases/h3.jpg" target="_blank" rel="noopener"><img src="cases/h3.jpg" alt="MiniMax H3-Image 案例：白发兽耳少女的改图作品" decoding="async"></a></div></div>
+      <div class="cases"><div class="case"><p class="case-line"><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</p><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Anima</strong>动漫／二次元／插画／角色 →</p><a class="case-shot" href="cases/anima.jpg" target="_blank" rel="noopener"><img src="cases/anima.jpg" alt="Anima 案例：控制室中的二次元少女插画" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Krea 2</strong>美感／风格迁移／创意 →</p><a class="case-shot" href="cases/krea2.jpg" target="_blank" rel="noopener"><img src="cases/krea2.jpg" alt="Krea 2 案例：车内少女与彩虹桥的参考图风格迁移" decoding="async"></a></div><div class="case"><p class="case-line"><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</p><a class="case-shot" href="cases/h3.jpg" target="_blank" rel="noopener"><img src="cases/h3.jpg" alt="MiniMax H3-Image 案例：白发兽耳少女的改图作品" decoding="async"></a></div></div>
       <p>本稿开篇新增「四模型画风迁移能力」专题分析（见第一节），承接原有评测标准、模型档案、能力对比与选型建议。</p>
       </section>
       <section class="section" id="s1">
@@ -426,8 +404,30 @@
       </section>
       <section class="section" id="s3">
       <h2>三、模型档案（附对应生成图案例）</h2>
-      <h3>3.1 MOSS-Image（开源，可商用）</h3>
-      <ul><li>主打：海报、信息图、漫画、UI 这类“文字多、要排版”的图，支持中英文长文字，还能用结构化 JSON 精确摆位置。</li><li>强项：长文字渲染得分 96.3（开源新纪录）、版面布局控制领先。</li><li>局限：只能文生图；提示词增强要借助外部大模型。</li></ul>
+      <div class="dossier-featured">
+        <div class="dossier-text">
+          <h3>3.1 MOSS-Image（开源，可商用）</h3>
+          <ul><li>主打：海报、信息图、漫画、UI 这类“文字多、要排版”的图，支持中英文长文字，还能用结构化 JSON 精确摆位置。</li><li>强项：长文字渲染得分 96.3（开源新纪录）、版面布局控制领先。</li><li>局限：只能文生图；提示词增强要借助外部大模型。</li></ul>
+        </div>
+        <div class="case-media">
+          <div class="m-carousel" aria-roledescription="carousel" aria-label="MOSS-Image 作品轮播">
+            <div class="m-carousel-track">
+              <figure class="m-slide"><a class="case-shot" href="cases/moss-yinian.jpg" target="_blank" rel="noopener"><img src="cases/moss-yinian.jpg" alt="MOSS-Image 案例《一念成像》：人脸与粒子流水线融合的 AI 图像生成主视觉" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/moss-wanxiang.jpg" target="_blank" rel="noopener"><img src="cases/moss-wanxiang.jpg" alt="MOSS-Image 案例《万相织造》：织布机把照片织成风景的手绘风海报" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></figure>
+            </div>
+            <div class="m-carousel-ctrls">
+              <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
+              <div class="m-dots"></div>
+              <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
+            </div>
+          </div>
+          <figure class="m-fixed">
+            <img src="cases/moss-comfy.png" alt="ComfyUI 中运行 MOSS-Image：左侧布局提示词，右侧生成预览与保存节点" decoding="async">
+            <figcaption>ComfyUI 里跑 MOSS-Image：一段布局提示词 + 一个保存节点，直接出 1024×1024。</figcaption>
+          </figure>
+        </div>
+      </div>
       <h3>3.2 Anima</h3>
       <ul><li>主打：动漫、二次元、插画和角色，支持标签式和自然语言两种写法。</li><li>强项：画风稳定，多人同框、角色区分比 SDXL／Illustrious 系更准；很轻量，6–8GB 显存就能跑、能练微调。</li><li>局限：不适合写实；目前没有正式第三方跑分，以社区口碑为主。</li></ul>
       <h3>3.3 Krea 2</h3>
