@@ -154,6 +154,23 @@
   a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid rgba(47,111,94,.25);overflow-wrap:anywhere;}
   a:hover{border-bottom-color:var(--accent);}
 
+  /* ---------- 模型案例卡 ---------- */
+  .cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:4px 0 22px;}
+  .case{
+    display:flex;flex-direction:column;gap:12px;
+    background:var(--surface);
+    border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px 16px;
+  }
+  .case-line{margin:0;font-size:14px;line-height:1.75;color:var(--ink-soft);text-align:left;text-wrap:balance;}
+  .case-line strong{color:var(--ink);font-weight:650;}
+  .case-shot{display:flex;justify-content:center;border-bottom:0;margin-top:auto;}
+  .case-shot:hover{border-bottom:0;}
+  .case-shot img{
+    display:block;width:auto;max-width:100%;max-height:300px;
+    border-radius:8px;border:1px solid var(--line-soft);background:#f7f6f1;
+  }
+
   .table-wrap{
     margin:20px 0 26px;
     background:var(--surface);
@@ -221,6 +238,8 @@
     }
     table{min-width:520px;font-size:12.5px;}
     th,td{padding:9px 12px;}
+    .cases{grid-template-columns:1fr;gap:14px;}
+    .case-shot img{max-height:none;}
   }
 
   @media (prefers-reduced-motion:reduce){
@@ -310,7 +329,7 @@
       <p>本报告对四个开源图像生成模型——MOSS-Image、Anima、Krea 2、MiniMax H3-Image——的综合能力做横向对比。需说明：你最初列出的对象实际为 4 个模型（“animal”更正为 Anima 后），本报告全部纳入。</p>
       <p>权威标准：以独立第三方评测平台 Artificial Analysis（AA）的图像竞技场为主，辅以几项专项评测（组合性、长文本、布局、文字渲染、风格迁移）。</p>
       <p>核心结论：四个模型各有专长、互为补充，没有“全能第一”。综合能力排序约为 <strong>MiniMax H3-Image &gt; Krea 2 &gt; MOSS-Image ≈ Anima</strong>；但在各自擅长的领域，每个都是第一梯队：</p>
-      <ul><li><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</li><li><strong>Anima</strong>动漫／二次元／插画／角色 →</li><li><strong>Krea 2</strong>美感／风格迁移／创意 →</li><li><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</li></ul>
+      <div class="cases"><div class="case"><p class="case-line"><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</p><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Anima</strong>动漫／二次元／插画／角色 →</p><a class="case-shot" href="cases/anima.jpg" target="_blank" rel="noopener"><img src="cases/anima.jpg" alt="Anima 案例：控制室中的二次元少女插画" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Krea 2</strong>美感／风格迁移／创意 →</p><a class="case-shot" href="cases/krea2.jpg" target="_blank" rel="noopener"><img src="cases/krea2.jpg" alt="Krea 2 案例：车内少女与彩虹桥的参考图风格迁移" decoding="async"></a></div><div class="case"><p class="case-line"><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</p><a class="case-shot" href="cases/h3.jpg" target="_blank" rel="noopener"><img src="cases/h3.jpg" alt="MiniMax H3-Image 案例：白发兽耳少女的改图作品" decoding="async"></a></div></div>
       <p>本稿开篇新增「四模型画风迁移能力」专题分析（见第一节），承接原有评测标准、模型档案、能力对比与选型建议。</p>
       </section>
       <section class="section" id="s1">
