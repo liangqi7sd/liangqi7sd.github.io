@@ -191,7 +191,7 @@
   .m-carousel-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.22,.61,.36,1);will-change:transform;}
   .m-slide{flex:0 0 100%;height:100%;margin:0;}
   .m-slide .case-shot{height:100%;margin:0;justify-content:stretch;}
-  .m-slide img{display:block;width:100%;height:100%;max-height:none;object-fit:cover;background:#f7f6f1;border:0;border-radius:0;}
+  .m-slide img{display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#f7f6f1;border:0;border-radius:0;}
   .m-carousel-ctrls{
     position:absolute;left:10px;right:10px;bottom:10px;z-index:2;
     display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -454,8 +454,32 @@
           </figure>
         </div>
       </div>
-      <h3>3.3 Krea 2</h3>
-      <ul><li>主打：“为美感而生”：参考图风格迁移、多图 moodboard 融合、可调滑块。</li><li>强项：风格还原度在专项评测里排第 2（与 GPT Image 2 仅差 0.14）；约 15 秒出图。</li><li>局限：通用文生图口碑中等偏上（AA 榜约 1035 分），不是排版强项。</li></ul>
+      <div class="dossier-featured">
+        <div class="dossier-text">
+          <h3>3.3 Krea 2</h3>
+          <ul><li>主打：“为美感而生”：参考图风格迁移、多图 moodboard 融合、可调滑块。</li><li>强项：风格还原度在专项评测里排第 2（与 GPT Image 2 仅差 0.14）；约 15 秒出图。</li><li>局限：通用文生图口碑中等偏上（AA 榜约 1035 分），不是排版强项。</li></ul>
+        </div>
+        <div class="case-media">
+          <div class="m-carousel m-carousel--portrait" aria-roledescription="carousel" aria-label="Krea 2 作品轮播">
+            <div class="m-carousel-track">
+              <figure class="m-slide"><a class="case-shot" href="cases/krea-1.jpg" target="_blank" rel="noopener"><img src="cases/krea-1.jpg" alt="Krea 2 案例：车内少女与窗外彩虹桥，脚边一副映着彩虹的墨镜" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/krea-2.jpg" target="_blank" rel="noopener"><img src="cases/krea-2.jpg" alt="Krea 2 案例：蓝发少女特写，金色眼睛与光斑" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/krea-3.jpg" target="_blank" rel="noopener"><img src="cases/krea-3.jpg" alt="Krea 2 案例：白发猫耳少女比耶，绿色上衣与迷彩外套" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/krea-4.jpg" target="_blank" rel="noopener"><img src="cases/krea-4.jpg" alt="Krea 2 案例：黑发红瞳少女在泳池边，水波与彩虹" decoding="async"></a></figure>
+              <figure class="m-slide"><a class="case-shot" href="cases/krea-5.jpg" target="_blank" rel="noopener"><img src="cases/krea-5.jpg" alt="Krea 2 案例：白发猫耳少女站在废墟街道，逆光" decoding="async"></a></figure>
+            </div>
+            <div class="m-carousel-ctrls">
+              <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
+              <div class="m-dots"></div>
+              <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
+            </div>
+          </div>
+          <figure class="m-fixed">
+            <img src="cases/krea-comfy.png" alt="ComfyUI 中运行 Krea 2：krea2_img2img 图生图工作流，右侧预览废墟场景的角色立绘" decoding="async">
+            <figcaption>ComfyUI 里跑 Krea 2：krea2_img2img 图生图工作流（主体提示词 + 画风提示词 + LoRA），直接出 1440×1984。</figcaption>
+          </figure>
+        </div>
+      </div>
       <h3>3.4 MiniMax H3-Image</h3>
       <ul><li>主打：文生图 + 参考图 + 改图三合一，写实和速度都强。</li><li>强项：AA 文生图、图像编辑两个榜都是“可下载模型第一”（文生图 1066、编辑 1138）；10 秒出 4K（4096×4096）；最多 16 张参考图；指令遵循开源领先。</li><li>局限：不擅长长文字排版；单张成本略高。</li></ul>
       </section>
