@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>画风迁移实操 · 汪子恒</title>
+<meta name="description" content="画风迁移实操：上传内容图与风格参考图，在浏览器里即时看到迁移结果，并对照 Krea 2、MiniMax H3-Image、Anima、MOSS-Image 四个开源模型的真实画风迁移能力。">
+<style>
+
+  :root{
+    --sidebar-w:252px;
+    --bg:#fbfaf7;
+    --side-bg:#f3f2ec;
+    --surface:#ffffff;
+    --ink:#1d211e;
+    --ink-soft:#4e554f;
+    --ink-mute:#6b726b;
+    --line:#e5e3da;
+    --line-soft:#efeee7;
+    --accent:#2f6f5e;
+    --accent-ink:#1f4e40;
+    --accent-soft:#e9f1ed;
+    --radius:12px;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--accent-soft);color:var(--accent-ink);}
+  h1,h2,h3{text-wrap:balance;}
+  p{text-wrap:pretty;}
+
+  /* ---------- 左侧竖向导航 ---------- */
+  .sidebar{
+    position:fixed;top:0;left:0;bottom:0;z-index:50;
+    width:var(--sidebar-w);
+    display:flex;flex-direction:column;
+    padding:34px 22px 22px;
+    background:var(--side-bg);
+    border-right:1px solid var(--line);
+    overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);}
+  .brand-mark{
+    flex:0 0 auto;width:36px;height:36px;border-radius:50%;
+    display:grid;place-items:center;
+    background:var(--accent);color:#fff;
+    font-size:14px;font-weight:650;letter-spacing:.02em;
+  }
+  .brand-text b{display:block;font-size:14.5px;font-weight:650;line-height:1.3;letter-spacing:.01em;}
+  .brand-text span{
+    display:block;margin-top:2px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+    color:var(--ink-mute);text-transform:uppercase;
+  }
+
+  .nav-title{
+    margin:38px 0 10px 10px;
+    font-family:var(--mono);font-size:10px;font-weight:600;
+    letter-spacing:.13em;color:var(--ink-mute);text-transform:uppercase;
+  }
+  .side-nav{position:relative;display:flex;flex-direction:column;gap:1px;}
+  .side-nav::before{
+    content:"";position:absolute;left:9px;top:8px;bottom:8px;width:1px;
+    background:var(--line);
+  }
+  .side-nav a{
+    position:relative;display:flex;flex-direction:column;
+    padding:8px 8px 8px 27px;border-radius:7px;
+    text-decoration:none;
+    transition:background .15s ease;
+  }
+  .side-nav a::before{
+    content:"";position:absolute;left:5px;top:50%;width:8px;height:8px;margin-top:-4px;
+    border-radius:50%;background:var(--side-bg);border:1.5px solid #c8cac3;
+    transition:.15s ease;
+  }
+  .side-nav a:hover{background:rgba(47,111,94,.055);}
+  .nav-date{
+    font-family:var(--mono);font-size:10px;line-height:1.5;
+    letter-spacing:.05em;color:var(--ink-mute);
+    transition:color .15s ease;
+  }
+  .nav-label{
+    font-size:13.5px;line-height:1.55;font-weight:560;
+    color:var(--ink-soft);transition:color .15s ease;
+  }
+  .side-nav a.active{background:var(--accent-soft);}
+  .side-nav a.active::before{
+    background:var(--accent);border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(47,111,94,.12);
+  }
+  .side-nav a.active .nav-date,
+  .side-nav a.active .nav-label{color:var(--accent-ink);}
+
+  .side-foot{
+    margin-top:auto;padding-top:18px;
+    border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.02em;
+    color:var(--ink-mute);
+  }
+  .side-foot a{color:var(--ink-mute);text-decoration:none;}
+  .side-foot a:hover{color:var(--accent-ink);}
+
+  /* ---------- 页面主体 ---------- */
+  .page{margin-left:var(--sidebar-w);}
+  .container{max-width:860px;margin:0 auto;padding:0 44px;}
+
+  .hero{padding:80px 0 52px;border-bottom:1px solid var(--line);}
+  .eyebrow{
+    display:flex;align-items:center;gap:9px;
+    font-family:var(--mono);font-size:10px;font-weight:600;
+    letter-spacing:.14em;color:var(--accent-ink);text-transform:uppercase;
+  }
+  .eyebrow::before{content:"";width:18px;height:1px;background:var(--accent);}
+  .hero h1{
+    margin:20px 0 18px;max-width:740px;
+    font-size:clamp(30px,3.6vw,44px);line-height:1.3;
+    font-weight:680;letter-spacing:-.022em;
+  }
+  .hero h1 .thin{color:var(--ink-mute);font-weight:420;}
+  .lede{max-width:620px;margin:0;font-size:15.5px;line-height:1.9;color:var(--ink-soft);}
+  .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 20px;margin-top:26px;font-size:12.5px;color:var(--ink-mute);}
+  .meta .m-item{display:inline-flex;align-items:baseline;gap:5px;}
+  .meta b{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink);}
+
+  .section{padding:54px 0 46px;border-bottom:1px solid var(--line-soft);scroll-margin-top:28px;}
+  .section:last-of-type{border-bottom:0;}
+  .sec-head{margin-bottom:24px;}
+  .sec-kicker{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+  .sec-date{
+    font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;
+    color:var(--accent-ink);background:var(--accent-soft);
+    padding:3px 8px;border-radius:5px;
+  }
+  .sec-head h2{
+    margin:0 0 7px;font-size:clamp(21px,2.4vw,25px);
+    font-weight:660;letter-spacing:-.015em;line-height:1.4;
+  }
+  .sec-head p{margin:0;max-width:640px;font-size:14px;line-height:1.8;color:var(--ink-mute);}
+
+  /* ---------- 每个时间段的记录 ---------- */
+  .entries{display:grid;gap:14px;}
+  .entry{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:20px 22px;
+  }
+  .entry-head{display:flex;align-items:flex-start;gap:13px;}
+  .entry-icon{
+    flex:0 0 auto;width:36px;height:36px;border-radius:9px;
+    display:grid;place-items:center;font-size:17px;line-height:1;
+    background:var(--accent-soft);
+  }
+  .entry-title{min-width:0;}
+  .entry-title h3{
+    margin:0 0 2px;font-size:16px;font-weight:650;line-height:1.5;
+    letter-spacing:-.005em;display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  }
+  .tag{
+    font-size:10px;font-weight:600;letter-spacing:.04em;
+    color:var(--ink-mute);background:#fafaf7;
+    border:1px solid var(--line);border-radius:4px;padding:1px 6px;
+  }
+  .entry-title .role{margin:0;font-size:13px;line-height:1.6;color:var(--ink-mute);}
+
+  .entry-body{
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:26px;
+    margin-top:16px;padding-top:15px;border-top:1px solid var(--line-soft);
+  }
+  .entry-col h4{
+    margin:0 0 7px;
+    font-family:var(--mono);font-size:9.5px;font-weight:600;
+    letter-spacing:.09em;color:var(--ink-mute);text-transform:uppercase;
+  }
+  .entry-col ul{margin:0;padding:0;list-style:none;}
+  .entry-col li{
+    position:relative;padding-left:13px;margin-bottom:4px;
+    font-size:13.5px;line-height:1.75;color:var(--ink-soft);
+  }
+  .entry-col li:last-child{margin-bottom:0;}
+  .entry-col li::before{
+    content:"";position:absolute;left:0;top:.72em;
+    width:4px;height:4px;border-radius:50%;background:#c9ccc5;
+  }
+  .entry-col.result li::before{background:var(--accent);}
+  .entry-col li b{font-weight:600;color:var(--ink);}
+  .entry-col.result li b{color:var(--accent-ink);}
+
+  code{
+    font-family:var(--mono);font-size:.92em;
+    background:#f3f3ee;border:1px solid var(--line-soft);
+    border-radius:4px;padding:0 4px;color:#3c443e;
+  }
+
+  .prompt{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 9px;
+    margin-top:14px;padding:9px 12px;
+    background:#f8f8f4;border:1px solid var(--line-soft);border-radius:8px;
+    font-size:12.5px;line-height:1.7;color:var(--ink-soft);
+  }
+  .prompt .k{
+    font-family:var(--mono);font-size:9.5px;font-weight:600;
+    letter-spacing:.07em;color:var(--ink-mute);text-transform:uppercase;
+  }
+  .prompt q{quotes:"「" "」";color:var(--ink);}
+  .prompt .sep{color:#c3c6bf;}
+
+  /* ---------- 作品 ---------- */
+  .works{display:grid;gap:14px;}
+  .work{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px 24px;
+  }
+  .work-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;}
+  .work h3{
+    margin:0 0 4px;font-size:16.5px;font-weight:650;
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  }
+  .work .sub{
+    font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.05em;
+    color:var(--ink-mute);border:1px solid var(--line);
+    border-radius:4px;padding:1px 6px;
+  }
+  .work p{margin:0;max-width:560px;font-size:13.5px;line-height:1.75;color:var(--ink-soft);}
+  .btn{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+    background:var(--accent);color:#fff;text-decoration:none;white-space:nowrap;
+    font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;
+    transition:background .15s ease;
+  }
+  .btn:hover{background:var(--accent-ink);}
+  .btn.ghost{background:transparent;color:var(--accent-ink);border:1px solid #cfe0d7;}
+  .btn.ghost:hover{background:var(--accent-soft);}
+
+  .demo{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft);}
+  .demo summary{
+    display:inline-flex;align-items:center;gap:6px;
+    cursor:pointer;list-style:none;
+    font-size:12.5px;color:var(--ink-soft);
+  }
+  .demo summary::-webkit-details-marker{display:none;}
+  .demo summary::before{
+    content:"＋";font-family:var(--mono);font-size:13px;color:var(--accent);
+  }
+  .demo[open] summary::before{content:"－";}
+  .demo summary:hover{color:var(--accent-ink);}
+  .demo .hint{font-family:var(--mono);font-size:10px;color:var(--ink-mute);}
+  .demo-frame{
+    margin-top:12px;background:#fff;
+    border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  }
+  .demo-frame iframe{display:block;width:100%;height:640px;border:0;}
+
+  /* ---------- 折叠的早期记录 ---------- */
+  .archive{padding:44px 0 36px;}
+  .archive > summary{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:24px;
+    cursor:pointer;list-style:none;border-radius:6px;
+  }
+  .archive > summary::-webkit-details-marker{display:none;}
+  .archive > summary::marker{content:"";}
+  .archive > summary:focus-visible{outline:2px solid var(--accent);outline-offset:6px;}
+  .archive-copy{min-width:0;}
+  .archive-kicker{
+    display:block;margin-bottom:9px;
+    font-family:var(--mono);font-size:10px;font-weight:600;
+    letter-spacing:.06em;color:var(--accent-ink);
+  }
+  .archive-title{
+    display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;
+    font-size:clamp(21px,2.4vw,25px);font-weight:660;
+    letter-spacing:-.015em;line-height:1.4;color:var(--ink);
+  }
+  .archive-title .count{
+    font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.04em;
+    color:var(--ink-mute);border:1px solid var(--line);border-radius:999px;
+    padding:2px 8px;background:var(--surface);
+  }
+  .archive-desc{display:block;margin-top:7px;font-size:14px;line-height:1.8;color:var(--ink-mute);}
+  .archive-action{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+    margin-top:7px;padding:6px 12px;
+    font-size:12px;font-weight:600;color:var(--accent-ink);
+    background:var(--surface);border:1px solid #cfe0d7;border-radius:999px;
+    white-space:nowrap;transition:background .15s ease,border-color .15s ease;
+  }
+  .archive > summary:hover .archive-action{background:var(--accent-soft);border-color:var(--accent);}
+  .archive-action .chev{display:inline-block;font-size:11px;line-height:1;transition:transform .2s ease;}
+  .archive[open] .archive-action .chev{transform:rotate(180deg);}
+  .archive-action .when-open{display:none;}
+  .archive[open] .archive-action .when-open{display:inline;}
+  .archive[open] .archive-action .when-closed{display:none;}
+  .archive[open] > summary{padding-bottom:20px;border-bottom:1px solid var(--line-soft);}
+  .archive-body{margin-top:26px;}
+  .archive-body > .section{padding:38px 0 34px;}
+  .archive-body > .section:first-child{padding-top:0;}
+  .archive-body > .section:last-child{padding-bottom:0;border-bottom:0;}
+
+  /* ---------- 结语 ---------- */
+  .closing-body{border-left:2px solid var(--accent);padding-left:22px;}
+  .closing-body p{margin:0 0 14px;font-size:15px;line-height:1.95;color:var(--ink-soft);}
+  .closing-body p:last-of-type{margin-bottom:0;}
+  .closing-body b{color:var(--ink);font-weight:600;}
+  .sign{
+    margin-top:24px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.02em;color:var(--ink-mute);
+  }
+
+  /* ---------- 页脚 ---------- */
+  .footer{border-top:1px solid var(--line);}
+  .footer-inner{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    padding-top:22px;padding-bottom:34px;
+    font-size:11.5px;color:var(--ink-mute);
+  }
+  .footer a{color:var(--ink-mute);text-decoration:none;}
+  .footer a:hover{color:var(--accent-ink);}
+
+  /* ---------- 移动端顶栏 ---------- */
+  .mobile-bar{display:none;}
+
+  @media (max-width:920px){
+    .sidebar{display:none;}
+    .page{margin-left:0;}
+    .mobile-bar{
+      display:block;position:sticky;top:0;z-index:60;
+      background:rgba(251,250,247,.94);
+      border-bottom:1px solid var(--line);
+      backdrop-filter:blur(12px);
+    }
+    .m-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px 7px;}
+    .m-brand{text-decoration:none;color:var(--ink);font-size:14px;font-weight:650;letter-spacing:.01em;}
+    .m-brand .dot{color:var(--accent);}
+    .m-year{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:var(--ink-mute);}
+    .m-nav{display:flex;gap:6px;overflow-x:auto;padding:0 20px 10px;scrollbar-width:none;}
+    .m-nav::-webkit-scrollbar{display:none;}
+    .m-nav a{
+      flex:0 0 auto;font-size:11.5px;color:var(--ink-soft);text-decoration:none;
+      padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);
+    }
+    .m-nav a.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+    .container{padding:0 24px;}
+    .hero{padding:54px 0 40px;}
+    .section{padding:44px 0 38px;scroll-margin-top:104px;}
+    .entry-body{grid-template-columns:1fr;gap:18px;}
+    .demo-frame iframe{height:560px;}
+  }
+
+  @media (max-width:640px){
+    .container{padding:0 18px;}
+    .hero{padding:42px 0 34px;}
+    .hero h1{font-size:clamp(27px,7.4vw,34px);}
+    .lede{font-size:14.5px;}
+    .meta{gap:6px 14px;margin-top:20px;}
+    .entry{padding:17px 16px;}
+    .entry-head{gap:11px;}
+    .entry-icon{width:32px;height:32px;font-size:15px;}
+    .work{padding:18px 16px;}
+    .work-head{flex-direction:column;gap:12px;}
+    .archive{padding:36px 0 30px;}
+    .archive > summary{flex-direction:column;gap:14px;}
+    .archive-action{margin-top:0;}
+    .archive-body > .section{padding:30px 0 26px;}
+    .archive-body > .section:first-child{padding-top:0;}
+    .closing-body{padding-left:16px;}
+    .demo-frame iframe{height:520px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important;}
+  }
+
+</style>
+<style>
+  /* ---------- 画风迁移实操 · 页面专用 ---------- */
+  .side-nav a.is-here{background:var(--accent-soft);}
+  .side-nav a.is-here .nav-label{color:var(--accent-ink);font-weight:650;}
+
+  .cap-wrap{margin-top:18px;overflow-x:auto;}
+  .cap-table{width:100%;min-width:560px;border-collapse:collapse;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:13.5px;}
+  .cap-table th,.cap-table td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top;}
+  .cap-table tr:last-child td{border-bottom:0;}
+  .cap-table th{font-size:12px;letter-spacing:.04em;color:var(--ink-mute);font-weight:600;background:#faf9f4;white-space:nowrap;}
+  .cap-table td:first-child{font-weight:600;white-space:nowrap;}
+  .yes{color:var(--accent-ink);font-weight:600;}
+  .no{color:#a4553f;}
+
+  /* 实操台 */
+  .lab{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);
+    padding:18px;display:grid;gap:16px;max-width:860px;margin:0 auto;}
+  .lab-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,320px));justify-content:center;gap:14px;}
+  .drop{position:relative;margin:0;aspect-ratio:3/4;border:1px dashed #d8d5c9;border-radius:10px;
+    overflow:hidden;background:var(--side-bg);cursor:pointer;transition:border-color .15s ease;}
+  .drop:hover{border-color:var(--accent);}
+  .drop.dragover{border-color:var(--accent);border-style:solid;box-shadow:0 0 0 3px var(--accent-soft);}
+  .drop img{width:100%;height:100%;object-fit:cover;display:block;background:#ddd;}
+  .drop figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;
+    display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+    background:linear-gradient(transparent,rgba(12,16,13,.66));color:#fff;font-size:12.5px;line-height:1.4;}
+  .drop figcaption b{font-weight:600;}
+  .drop figcaption span{font-family:var(--mono);font-size:10px;letter-spacing:.08em;opacity:.75;text-transform:uppercase;}
+  .drop-hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+    font-size:12.5px;color:var(--ink-mute);padding:16px;}
+  .drop.has-img .drop-hint{display:none;}
+
+  .lab-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;}
+  .ctl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-soft);}
+  .ctl output{font-family:var(--mono);font-size:12px;color:var(--accent-ink);min-width:40px;text-align:right;}
+  .ctl input[type=range]{width:150px;accent-color:var(--accent);}
+  .ctl.chk{gap:7px;cursor:pointer;}
+  .ctl.chk input{accent-color:var(--accent);}
+  .lab-controls .spacer{flex:1;}
+
+  .presets{display:flex;flex-wrap:wrap;align-items:center;gap:9px;}
+  .presets-label{font-size:12px;color:var(--ink-mute);letter-spacing:.02em;margin-right:2px;}
+  .preset{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12px;color:var(--ink-soft);
+    transition:border-color .15s ease,background .15s ease;}
+  .preset:hover{border-color:var(--accent);background:var(--accent-soft);}
+  .preset.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);}
+  .preset img{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block;}
+
+  .lab-stage{display:grid;gap:10px;}
+  .ba{position:relative;max-width:600px;width:100%;margin:0 auto;border-radius:10px;overflow:hidden;
+    border:1px solid var(--line);background:#fff;touch-action:none;cursor:ew-resize;user-select:none;}
+  .ba canvas{display:block;width:100%;height:auto;}
+  .ba .after{position:absolute;inset:0;overflow:hidden;will-change:clip-path;}
+  .ba .after canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .ba-line{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#fff;
+    box-shadow:0 0 0 1px rgba(20,30,24,.28);pointer-events:none;}
+  .ba-line::after{content:"";position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;
+    border-radius:50%;background:#fff;border:1px solid rgba(20,30,24,.2);
+    box-shadow:0 1px 4px rgba(0,0,0,.18);}
+  .ba-tag{position:absolute;top:9px;padding:3px 8px;border-radius:999px;font-size:10.5px;
+    letter-spacing:.06em;background:rgba(255,255,255,.86);color:#2b312c;pointer-events:none;}
+  .ba-tag.l{left:9px;}
+  .ba-tag.r{right:9px;}
+  .lab-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;
+    max-width:600px;margin:0 auto;width:100%;}
+  .lab-status{font-family:var(--mono);font-size:11px;color:var(--ink-mute);letter-spacing:.02em;}
+  .lab-note{font-size:12px;line-height:1.7;color:var(--ink-mute);margin:0;}
+
+  /* 真实模型输出 */
+  .models{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px;}
+  .model{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+    display:flex;flex-direction:column;}
+  .model img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;}
+  .model-body{padding:11px 12px 13px;flex:1;}
+  .model-body h3{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;}
+  .model-body h3{margin:0 0 3px;font-size:13.5px;font-weight:650;letter-spacing:.01em;}
+  .model-body p{margin:0;font-size:12px;line-height:1.65;color:var(--ink-mute);}
+  .model-tag{display:inline-block;margin-bottom:6px;padding:1px 7px;border-radius:999px;
+    font-size:10.5px;font-family:var(--mono);letter-spacing:.05em;}
+  .model-tag.native{background:var(--accent-soft);color:var(--accent-ink);}
+  .model-tag.none{background:#f6ece8;color:#a4553f;}
+
+  .method{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;}
+  .method-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .method-card h3{margin:0 0 6px;font-size:14px;}
+  .method-card p{margin:0 0 8px;font-size:13px;line-height:1.75;color:var(--ink-soft);}
+  .method-card p:last-child{margin-bottom:0;}
+  .method-card code{font-family:var(--mono);font-size:11.5px;background:#f2f1ea;padding:1px 5px;border-radius:4px;}
+
+  .page-foot{padding:30px 0 44px;font-size:12px;color:var(--ink-mute);display:flex;flex-wrap:wrap;gap:8px 18px;}
+  .page-foot a{color:var(--accent-ink);text-decoration:none;}
+  .page-foot a:hover{text-decoration:underline;}
+
+  @media (max-width:980px){
+    .models{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:720px){
+    .lab{padding:14px;}
+    .lab-inputs{grid-template-columns:1fr 1fr;gap:10px;}
+    .method{grid-template-columns:1fr;}
+    .lab-controls .spacer{display:none;}
+    .ctl input[type=range]{width:120px;}
+  }
+  @media (max-width:520px){
+    .models{grid-template-columns:1fr;}
+    .lab-inputs{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">汪</span>
+    <span class="brand-text">
+      <b>汪子恒</b>
+      <span>AI Agent Log</span>
+    </span>
+  </a>
+
+  <div class="nav-title">目录 · Index</div>
+  <nav class="side-nav" aria-label="页面目录">
+    <a href="index.html#intro"><span class="nav-date">2026 秋</span><span class="nav-label">简介</span></a>
+    <a href="index.html#hw3"><span class="nav-date">2026.11 下旬</span><span class="nav-label">第三次作业</span></a>
+    <a class="is-here" href="#top"><span class="nav-date">实操</span><span class="nav-label">画风迁移</span></a>
+    <a href="index.html#works"><span class="nav-date">2026.10 下旬</span><span class="nav-label">作品</span></a>
+    <a href="index.html#early"><span class="nav-date">2026.09–10</span><span class="nav-label">早期记录</span></a>
+    <a href="index.html#closing"><span class="nav-date">现在</span><span class="nav-label">写在最后</span></a>
+  </nav>
+
+  <div class="side-foot">
+    <span>© 2026 汪子恒</span>
+    <a href="homework3.html">报告全文 →</a>
+  </div>
+</aside>
+
+<header class="mobile-bar">
+  <div class="m-top">
+    <a class="m-brand" href="index.html">汪子恒 <span class="dot">·</span> Agent 记录</a>
+    <span class="m-year">实操</span>
+  </div>
+  <nav class="m-nav" aria-label="页面目录">
+    <a href="index.html#hw3">第三次作业</a>
+    <a href="#top">画风迁移</a>
+    <a href="homework3.html">报告全文</a>
+  </nav>
+</header>
+
+<div class="page">
+  <div class="container">
+
+    <header class="hero" id="top">
+      <div class="eyebrow">第三次作业 · 画风迁移</div>
+      <h1>把一张图的画风，<span class="thin">搬到另一张图上</span></h1>
+      <p class="lede">
+        画风迁移要同时给两张图：一张决定“画什么”（内容图），一张决定“长什么样”（风格参考图）。
+        下面这个实操台不依赖服务器，所有计算都在你的浏览器里完成，图片不会上传；换图、拉强度，结果即时更新。
+      </p>
+      <div class="meta">
+        <span class="m-item"><b>2</b> 张输入</span>
+        <span class="m-item">浏览器端实时预览</span>
+        <span class="m-item"><b>4</b> 个模型能力对照</span>
+        <span class="m-item">不上传图片</span>
+      </div>
+    </header>
+
+    <section class="section" id="cap">
+      <div class="sec-head">
+        <div class="sec-kicker"><span class="sec-date">结论先行</span></div>
+        <h2>四个模型，谁真的会“画风迁移”</h2>
+        <p>画风迁移是“图 → 图”：保留内容结构、换上参考图的画风。纯文生图模型只能用文字描述画风，做不了这件事。</p>
+      </div>
+
+      <div class="cap-wrap">
+        <table class="cap-table">
+          <thead>
+            <tr><th>模型</th><th>图 → 图</th><th>风格参考图</th><th>画风迁移表现</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Krea 2</td><td class="yes">原生</td><td>多图 moodboard</td><td>风格迁移专项第 2，与第一名仅差 0.14</td></tr>
+            <tr><td>MiniMax H3-Image</td><td class="yes">原生</td><td>≤ 16 张</td><td>图像编辑榜第 1，最通用</td></tr>
+            <tr><td>Anima</td><td class="no">否</td><td>无</td><td>只有二次元画风的标签控制，不是图 → 图</td></tr>
+            <tr><td>MOSS-Image</td><td class="no">否</td><td>无</td><td>纯文生图，只能用文字描述画风</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="lab">
+      <div class="sec-head">
+        <div class="sec-kicker"><span class="sec-date">动手试试</span></div>
+        <h2>画风迁移实操台</h2>
+        <p>左右两张图：左边放“内容”，右边放“风格”。点图可以换，也可以把文件直接拖进来。</p>
+      </div>
+
+      <div class="lab">
+        <div class="lab-inputs">
+          <figure class="drop has-img" id="dropContent" title="点击更换内容图">
+            <img id="imgContent" alt="内容图预览">
+            <div class="drop-hint">点击或拖入内容图</div>
+            <figcaption><b>内容图</b><span>Content</span></figcaption>
+            <input type="file" accept="image/*" hidden>
+          </figure>
+          <figure class="drop has-img" id="dropStyle" title="点击更换风格参考图">
+            <img id="imgStyle" alt="风格参考图预览">
+            <div class="drop-hint">点击或拖入风格图</div>
+            <figcaption><b>风格参考</b><span>Style</span></figcaption>
+            <input type="file" accept="image/*" hidden>
+          </figure>
+        </div>
+
+        <div class="presets" id="presets">
+          <span class="presets-label">换风格：</span>
+          <button type="button" class="preset" data-src="cases/krea-2.jpg"><img src="cases/krea-2.jpg" alt=""><span>冷夜</span></button>
+          <button type="button" class="preset" data-src="cases/krea-1.jpg"><img src="cases/krea-1.jpg" alt=""><span>暖车</span></button>
+          <button type="button" class="preset" data-src="cases/moss-wanxiang.jpg"><img src="cases/moss-wanxiang.jpg" alt=""><span>暖麦</span></button>
+          <button type="button" class="preset" data-src="cases/anima-1.jpg"><img src="cases/anima-1.jpg" alt=""><span>冷紫</span></button>
+          <button type="button" class="preset" data-src="cases/h3.jpg"><img src="cases/h3.jpg" alt=""><span>银白</span></button>
+        </div>
+
+        <div class="lab-controls">
+          <label class="ctl">迁移强度
+            <input type="range" id="strength" min="0" max="100" value="80" step="1">
+            <output id="strengthOut">80%</output>
+          </label>
+          <label class="ctl chk"><input type="checkbox" id="palette" checked> 用参考图调色板收敛颜色</label>
+          <span class="spacer"></span>
+          <button type="button" class="btn ghost" id="reset">恢复示例</button>
+        </div>
+
+        <div class="lab-stage">
+          <div class="ba" id="ba">
+            <canvas id="cvBefore"></canvas>
+            <div class="after" id="after"><canvas id="cvAfter"></canvas></div>
+            <div class="ba-line" id="baLine"></div>
+            <span class="ba-tag l">原图</span>
+            <span class="ba-tag r">迁移后</span>
+          </div>
+          <div class="lab-actions">
+            <a class="btn" id="download" href="#" download="style-transfer.png">下载结果</a>
+            <span class="lab-status" id="status">准备中…</span>
+          </div>
+          <p class="lab-note">
+            小提示：拖动分界线可以对比。这里跑的是浏览器端的色彩与调色板迁移（Reinhard Lab 色彩统计 + 参考图调色板），
+            速度是毫秒级；真正的扩散模型重绘会改变笔触和细节，见下方“真实模型输出”。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="real">
+      <div class="sec-head">
+        <div class="sec-kicker"><span class="sec-date">真实输出</span></div>
+        <h2>四个模型跑出来的样子</h2>
+        <p>以下都是本地 ComfyUI 里真实生成的图。注意 Anima 和 MOSS-Image 没有图生图入口，只能文生图。</p>
+      </div>
+
+      <div class="models">
+        <figure class="model">
+          <img src="cases/krea-1.jpg" alt="Krea 2 生成的角色图" loading="lazy">
+          <div class="model-body">
+            <span class="model-tag native">原生支持</span>
+            <h3>Krea 2</h3>
+            <p>参考图风格迁移、多图 moodboard 融合，风格还原度最强。</p>
+          </div>
+        </figure>
+        <figure class="model">
+          <img src="cases/h3.jpg" alt="MiniMax H3-Image 生成的角色图" loading="lazy">
+          <div class="model-body">
+            <span class="model-tag native">原生支持</span>
+            <h3>MiniMax H3-Image</h3>
+            <p>改图能力最全面：换画风、换背景、改字、多图融合都可。</p>
+          </div>
+        </figure>
+        <figure class="model">
+          <img src="cases/anima-1.jpg" alt="Anima 生成的动漫角色" loading="lazy">
+          <div class="model-body">
+            <span class="model-tag none">不支持</span>
+            <h3>Anima</h3>
+            <p>只能文生图，靠标签固定二次元画风，不接参考图。</p>
+          </div>
+        </figure>
+        <figure class="model">
+          <img src="cases/moss-wanxiang.jpg" alt="MOSS-Image 生成的织机场景" loading="lazy">
+          <div class="model-body">
+            <span class="model-tag none">不支持</span>
+            <h3>MOSS-Image</h3>
+            <p>纯文生图，擅长排版与文字，没有参考图输入。</p>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="method">
+      <div class="sec-head">
+        <div class="sec-kicker"><span class="sec-date">说明</span></div>
+        <h2>这个实操台做了什么</h2>
+        <p>它演示“画风 = 色彩分布 + 调色板”这一层，算法简单、结果可复现，不等于扩散模型的重绘。</p>
+      </div>
+
+      <div class="method">
+        <div class="method-card">
+          <h3>浏览器里的三步</h3>
+          <p>① 把内容图和风格图都缩到长边 960 / 160 像素；② 转到 CIELAB，把内容的亮度与色度统计平移到风格图的均值、方差；③ 用风格图的 k-means 调色板收敛色相，再按“迁移强度”与原图混合。</p>
+          <p>全部在 <code>canvas</code> 上完成，不联网、不上传，断网也能用。</p>
+        </div>
+        <div class="method-card">
+          <h3>它做不到什么</h3>
+          <p>不会重画笔触、不会改变物体形状，也不会理解“把这张照片画成水墨”。这些要交给真正的图生图模型——Krea 2 或 MiniMax H3-Image。</p>
+          <p><a href="homework3.html" style="color:var(--accent-ink);">回到报告，看四个模型的完整对比 →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="page-foot">
+      <span>画风迁移实操 · 2026 秋</span>
+      <a href="index.html#hw3">← 返回第三次作业</a>
+      <a href="homework3.html">报告全文</a>
+      <a href="index.html">首页</a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var MAX_SIDE = 960;
+  var state = { content: null, style: null, dirty: true, running: false };
+  var $ = function (s) { return document.querySelector(s); };
+
+  /* ---------- 图片与画布 ---------- */
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("图片加载失败")); };
+      img.src = src;
+    });
+  }
+
+  function canvasFrom(img, maxSide) {
+    var r = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.max(2, Math.round(img.naturalWidth * r));
+    var h = Math.max(2, Math.round(img.naturalHeight * r));
+    var cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return cv;
+  }
+
+  /* ---------- 颜色空间 ---------- */
+  function toLinear(v) {
+    v /= 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+  function rgb2lab(r, g, b) {
+    var R = toLinear(r), G = toLinear(g), B = toLinear(b);
+    var x = (R * 0.4124564 + G * 0.3575761 + B * 0.1804375) / 0.95047;
+    var y = (R * 0.2126729 + G * 0.7151522 + B * 0.0721750);
+    var z = (R * 0.0193339 + G * 0.1191920 + B * 0.9503041) / 1.08883;
+    var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : (7.787 * t + 16 / 116); };
+    x = f(x); y = f(y); z = f(z);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function lab2rgb(L, a, b) {
+    var y = (L + 16) / 116, x = a / 500 + y, z = y - b / 200;
+    var fi = function (t) { var t3 = t * t * t; return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787; };
+    x = fi(x) * 0.95047; y = fi(y); z = fi(z) * 1.08883;
+    var R = x * 3.2406 + y * -1.5372 + z * -0.4986;
+    var G = x * -0.9689 + y * 1.8758 + z * 0.0415;
+    var B = x * 0.0557 + y * -0.2040 + z * 1.0570;
+    var enc = function (v) {
+      v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.max(v, 0), 1 / 2.4) - 0.055;
+      return Math.round(Math.min(1, Math.max(0, v)) * 255);
+    };
+    return [enc(R), enc(G), enc(B)];
+  }
+
+  function labStats(lab, n) {
+    var mL = 0, mA = 0, mB = 0, sL = 0, sA = 0, sB = 0;
+    for (var i = 0; i < n; i++) {
+      var L = lab[i * 3], A = lab[i * 3 + 1], B = lab[i * 3 + 2];
+      mL += L; mA += A; mB += B;
+      sL += L * L; sA += A * A; sB += B * B;
+    }
+    mL /= n; mA /= n; mB /= n;
+    return {
+      m: [mL, mA, mB],
+      s: [
+        Math.sqrt(Math.max(0, sL / n - mL * mL)),
+        Math.sqrt(Math.max(0, sA / n - mA * mA)),
+        Math.sqrt(Math.max(0, sB / n - mB * mB))
+      ]
+    };
+  }
+
+  function kmeansPalette(lab, n, k) {
+    var step = Math.max(1, Math.floor(n / 4000));
+    var samples = [];
+    for (var i = 0; i < n; i += step) samples.push(i);
+    var cents = [];
+    for (var c = 0; c < k; c++) {
+      var idx = samples[Math.floor(samples.length * (c + 0.5) / k)];
+      cents.push([lab[idx * 3], lab[idx * 3 + 1], lab[idx * 3 + 2]]);
+    }
+    for (var it = 0; it < 8; it++) {
+      var sum = [], cnt = [];
+      for (var j = 0; j < k; j++) { sum.push([0, 0, 0]); cnt.push(0); }
+      for (var s = 0; s < samples.length; s++) {
+        var p = samples[s] * 3;
+        var best = 0, bd = Infinity;
+        for (var q = 0; q < k; q++) {
+          var dL = lab[p] - cents[q][0], dA = lab[p + 1] - cents[q][1], dB = lab[p + 2] - cents[q][2];
+          var dd = dL * dL + dA * dA + dB * dB;
+          if (dd < bd) { bd = dd; best = q; }
+        }
+        sum[best][0] += lab[p]; sum[best][1] += lab[p + 1]; sum[best][2] += lab[p + 2]; cnt[best]++;
+      }
+      for (var m = 0; m < k; m++) {
+        if (cnt[m] > 0) {
+          cents[m][0] = sum[m][0] / cnt[m];
+          cents[m][1] = sum[m][1] / cnt[m];
+          cents[m][2] = sum[m][2] / cnt[m];
+        }
+      }
+    }
+    return cents;
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  /* ---------- 界面 ---------- */
+  var els = {
+    cvBefore: null, cvAfter: null, after: null, line: null, ba: null,
+    status: null, download: null, strength: null, palette: null
+  };
+
+  function setStatus(text) { if (els.status) els.status.textContent = text; }
+
+  var lastW = 0, lastH = 0;
+  function fitStage(w, h) {
+    lastW = w; lastH = h;
+    var parentW = els.ba.parentElement ? els.ba.parentElement.clientWidth : 600;
+    var maxW = Math.min(600, parentW || 600);
+    var maxH = 620;
+    var scale = Math.min(1, maxW / w, maxH / h);
+    els.ba.style.width = Math.round(w * scale) + "px";
+  }
+
+  function showBefore(img) {
+    var cv = canvasFrom(img, MAX_SIDE);
+    els.cvBefore.width = cv.width;
+    els.cvBefore.height = cv.height;
+    els.cvBefore.getContext("2d").drawImage(cv, 0, 0);
+  }
+
+  function resetSlider() { setPct(50); }
+
+  var pct = 50;
+  function setPct(p) {
+    pct = Math.max(3, Math.min(97, p));
+    els.after.style.clipPath = "inset(0 0 0 " + pct + "%)";
+    els.line.style.left = pct + "%";
+  }
+
+  function schedule() {
+    if (state.running) { state.dirty = true; return; }
+    run();
+  }
+
+  function run() {
+    if (!state.content || !state.style) return;
+    state.running = true;
+    state.dirty = false;
+    setStatus("计算中…");
+
+    setTimeout(function () {
+      var t0 = performance.now();
+      try {
+        var cCv = canvasFrom(state.content, MAX_SIDE);
+        var cCtx = cCv.getContext("2d");
+        var cImg = cCtx.getImageData(0, 0, cCv.width, cCv.height);
+        var cData = cImg.data;
+        var n = cCv.width * cCv.height;
+        var cLab = new Float32Array(n * 3);
+        for (var i = 0, j = 0; i < cData.length; i += 4, j += 3) {
+          var lab = rgb2lab(cData[i], cData[i + 1], cData[i + 2]);
+          cLab[j] = lab[0]; cLab[j + 1] = lab[1]; cLab[j + 2] = lab[2];
+        }
+        var cst = labStats(cLab, n);
+
+        var sCv = canvasFrom(state.style, 160);
+        var sData = sCv.getContext("2d").getImageData(0, 0, sCv.width, sCv.height).data;
+        var sn = sCv.width * sCv.height;
+        var sLab = new Float32Array(sn * 3);
+        for (var k = 0, l = 0; k < sData.length; k += 4, l += 3) {
+          var slab = rgb2lab(sData[k], sData[k + 1], sData[k + 2]);
+          sLab[l] = slab[0]; sLab[l + 1] = slab[1]; sLab[l + 2] = slab[2];
+        }
+        var sst = labStats(sLab, sn);
+        var pal = els.palette.checked ? kmeansPalette(sLab, sn, 7) : null;
+
+        var strength = parseInt(els.strength.value, 10) / 100;
+        var rL = clamp(sst.s[0] / Math.max(cst.s[0], 1e-3), 0.7, 1.4);
+        var rA = clamp(sst.s[1] / Math.max(cst.s[1], 1e-3), 0.6, 1.4) * 0.8;
+        var rB = clamp(sst.s[2] / Math.max(cst.s[2], 1e-3), 0.6, 1.4) * 0.8;
+
+        var out = new Uint8ClampedArray(cData.length);
+        for (var p = 0, q = 0; p < cData.length; p += 4, q += 3) {
+          var L = clamp((cLab[q] - cst.m[0]) * rL + sst.m[0], 2, 100);
+          var A = (cLab[q + 1] - cst.m[1]) * rA + sst.m[1];
+          var B = (cLab[q + 2] - cst.m[2]) * rB + sst.m[2];
+          if (pal) {
+            var best = 0, bd = Infinity;
+            for (var pi = 0; pi < pal.length; pi++) {
+              var dL = L - pal[pi][0], dA = A - pal[pi][1], dB = B - pal[pi][2];
+              var dd = dL * dL + dA * dA + dB * dB;
+              if (dd < bd) { bd = dd; best = pi; }
+            }
+            A = A * 0.6 + pal[best][1] * 0.4;
+            B = B * 0.6 + pal[best][2] * 0.4;
+          }
+          var rgb = lab2rgb(L, A, B);
+          out[p] = cData[p] + (rgb[0] - cData[p]) * strength;
+          out[p + 1] = cData[p + 1] + (rgb[1] - cData[p + 1]) * strength;
+          out[p + 2] = cData[p + 2] + (rgb[2] - cData[p + 2]) * strength;
+          out[p + 3] = 255;
+        }
+
+        var res = document.createElement("canvas");
+        res.width = cCv.width; res.height = cCv.height;
+        res.getContext("2d").putImageData(new ImageData(out, cCv.width, cCv.height), 0, 0);
+
+        els.cvAfter.width = res.width;
+        els.cvAfter.height = res.height;
+        els.cvAfter.getContext("2d").drawImage(res, 0, 0);
+        resetSlider();
+        fitStage(cCv.width, cCv.height);
+
+        var ms = Math.max(1, Math.round(performance.now() - t0));
+        setStatus(cCv.width + " × " + cCv.height + " · " + ms + " ms · 未上传");
+
+        res.toBlob(function (blob) {
+          if (!blob) return;
+          if (els.download.dataset.url) URL.revokeObjectURL(els.download.dataset.url);
+          var url = URL.createObjectURL(blob);
+          els.download.dataset.url = url;
+          els.download.href = url;
+        }, "image/png");
+      } catch (err) {
+        setStatus("出错了：" + (err && err.message ? err.message : err));
+      } finally {
+        state.running = false;
+        if (state.dirty) schedule();
+      }
+    }, 30);
+  }
+
+  /* ---------- 上传 ---------- */
+  function bindDrop(fig, key) {
+    var input = fig.querySelector("input[type=file]");
+    function apply(file) {
+      if (!file) return;
+      if (!/^image\//.test(file.type)) { setStatus("请选择图片文件"); return; }
+      var url = URL.createObjectURL(file);
+      loadImage(url).then(function (img) {
+        state[key] = img;
+        if (key === "content") {
+          $("#imgContent").src = url;
+          showBefore(img);
+        } else {
+          $("#imgStyle").src = url;
+          document.querySelectorAll(".preset").forEach(function (b) { b.classList.remove("on"); });
+        }
+        fig.classList.remove("has-img");
+        fig.classList.add("has-img");
+        if (state.content && state.style) schedule();
+      }).catch(function () { setStatus("图片读取失败"); });
+    }
+    fig.addEventListener("click", function () { input.click(); });
+    input.addEventListener("click", function (e) { e.stopPropagation(); });
+    input.addEventListener("change", function () { apply(input.files[0]); input.value = ""; });
+    ["dragenter", "dragover"].forEach(function (ev) {
+      fig.addEventListener(ev, function (e) { e.preventDefault(); fig.classList.add("dragover"); });
+    });
+    ["dragleave", "drop"].forEach(function (ev) {
+      fig.addEventListener(ev, function (e) { e.preventDefault(); fig.classList.remove("dragover"); });
+    });
+    fig.addEventListener("drop", function (e) {
+      if (e.dataTransfer && e.dataTransfer.files) apply(e.dataTransfer.files[0]);
+    });
+  }
+
+  /* ---------- 初始化 ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    els.cvBefore = $("#cvBefore");
+    els.cvAfter = $("#cvAfter");
+    els.after = $("#after");
+    els.line = $("#baLine");
+    els.ba = $("#ba");
+    els.status = $("#status");
+    els.download = $("#download");
+    els.strength = $("#strength");
+    els.palette = $("#palette");
+
+    bindDrop($("#dropContent"), "content");
+    bindDrop($("#dropStyle"), "style");
+
+    var so = $("#strengthOut");
+    els.strength.addEventListener("input", function () {
+      so.textContent = els.strength.value + "%";
+      schedule();
+    });
+    els.palette.addEventListener("change", schedule);
+
+    $("#reset").addEventListener("click", function () { loadDefaults(); });
+
+    document.querySelectorAll(".preset").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        loadImage(btn.dataset.src).then(function (img) {
+          state.style = img;
+          $("#imgStyle").src = btn.dataset.src;
+          document.querySelectorAll(".preset").forEach(function (b) { b.classList.remove("on"); });
+          btn.classList.add("on");
+          run();
+        });
+      });
+    });
+
+    var dragging = false;
+    function move(e) {
+      var rect = els.ba.getBoundingClientRect();
+      setPct(((e.clientX - rect.left) / rect.width) * 100);
+    }
+    els.ba.addEventListener("pointerdown", function (e) {
+      dragging = true;
+      try { els.ba.setPointerCapture(e.pointerId); } catch (err) {}
+      move(e);
+    });
+    els.ba.addEventListener("pointermove", function (e) { if (dragging) move(e); });
+    ["pointerup", "pointercancel"].forEach(function (ev) {
+      els.ba.addEventListener(ev, function () { dragging = false; });
+    });
+
+    window.addEventListener("resize", function () {
+      if (lastW) fitStage(lastW, lastH);
+      setPct(pct);
+    });
+
+    loadDefaults();
+  });
+
+  function loadDefaults() {
+    var qs = new URLSearchParams(window.location.search);
+    var contentSrc = qs.get("content") || "cases/krea-4.jpg";
+    var styleSrc = qs.get("style") || "cases/moss-wanxiang.jpg";
+    if (qs.get("strength")) {
+      els.strength.value = Math.round(parseFloat(qs.get("strength")) * 100);
+      $("#strengthOut").textContent = els.strength.value + "%";
+    }
+    if (qs.get("palette") === "0") els.palette.checked = false;
+    Promise.all([loadImage(contentSrc), loadImage(styleSrc)]).then(function (arr) {
+      state.content = arr[0];
+      state.style = arr[1];
+      $("#imgContent").src = contentSrc;
+      $("#imgStyle").src = styleSrc;
+      document.querySelectorAll(".preset").forEach(function (b) {
+        b.classList.toggle("on", b.dataset.src === styleSrc);
+      });
+      showBefore(arr[0]);
+      setPct(50);
+      run();
+    }).catch(function () {
+      setStatus("示例图片加载失败，请直接上传");
+    });
+  }
+})();
+</script>
+</body>
+</html>
