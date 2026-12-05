@@ -490,6 +490,26 @@
     .models{grid-template-columns:1fr;}
     .lab-inputs{grid-template-columns:1fr;}
   }
+
+  .live{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;}
+  .live-grid{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:14px;}
+  .live label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:6px;}
+  .live textarea{width:100%;min-height:76px;resize:vertical;font:13px/1.65 inherit;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;}
+  .live select,.live input[type=text],.live input[type=password]{width:100%;font:13px inherit;padding:8px 10px;
+    border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);}
+  .live textarea:focus,.live select:focus,.live input:focus{outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(47,111,94,.12);}
+  .live-side{display:flex;flex-direction:column;gap:10px;}
+  .live-actions{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap;}
+  .live-actions .btn[disabled]{opacity:.55;cursor:progress;}
+  .live-status{font-size:12px;color:var(--ink-mute);font-family:var(--mono);line-height:1.5;}
+  .live-status.err{color:#a4553f;}
+  .live-out{margin:16px 0 0;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .live-out img{max-width:100%;max-height:520px;border-radius:10px;border:1px solid var(--line);background:#fff;}
+  .live-out figcaption{font-size:12px;color:var(--ink-mute);text-align:center;}
+  .live-note{font-size:12px;line-height:1.7;color:var(--ink-mute);margin:12px 0 0;}
+  @media (max-width:720px){.live-grid{grid-template-columns:1fr;}}
 </style>
 <style id="site-shell">
   /* 与站点新子页一致的动态背景 + 玻璃态外壳 */
@@ -674,6 +694,59 @@
             速度是毫秒级；真正的扩散模型重绘会改变笔触和细节，见下方“真实模型输出”。
           </p>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="live">
+      <div class="sec-head">
+        <div class="sec-kicker"><span class="sec-date">真机生成</span></div>
+        <h2>把这张图，交给本机显卡</h2>
+        <p>
+          上面的调色板迁移是浏览器里的即时预览；这一栏会真的把提示词发到站主的电脑，用 ComfyUI 跑 Krea 2 Turbo。
+          单张约 40–60 秒，同一时间只跑一张，排到你会显示位置。
+        </p>
+      </div>
+
+      <div class="live">
+        <div class="live-grid">
+          <div>
+            <label for="livePrompt">提示词（中文英文都可以，写得越具体越稳）</label>
+            <textarea id="livePrompt" maxlength="1000" spellcheck="false">雨夜霓虹灯下的少女，赛博朋克，湿发，电影感光线，浅景深</textarea>
+          </div>
+          <div class="live-side">
+            <div>
+              <label for="liveSize">尺寸</label>
+              <select id="liveSize">
+                <option value="1024x1024" selected>1024 × 1024</option>
+                <option value="1024x768">1024 × 768</option>
+                <option value="768x1024">768 × 1024</option>
+              </select>
+            </div>
+            <div>
+              <label for="liveInvite">邀请码（向站主要）</label>
+              <input type="text" id="liveInvite" autocomplete="off" spellcheck="false" placeholder="例如 alice-7f3k">
+            </div>
+            <div>
+              <label for="liveApi">服务地址（留空用默认）</label>
+              <input type="text" id="liveApi" autocomplete="off" spellcheck="false" placeholder="https://…trycloudflare.com">
+            </div>
+          </div>
+        </div>
+
+        <div class="live-actions">
+          <button type="button" class="btn" id="liveGo">生成一张</button>
+          <span class="live-status" id="liveStatus">等待中。</span>
+        </div>
+
+        <figure class="live-out" id="liveOut" hidden>
+          <img id="liveImg" alt="Krea 2 在本机生成的图">
+          <figcaption id="liveCap"></figcaption>
+        </figure>
+
+        <p class="live-note">
+          说明：这一栏走的是站主电脑上的真实扩散模型，提示词会离开浏览器；上面的本地迁移实验则完全不上传。
+          目前接的是 Krea 2 Turbo 文生图，参考图接口已经在桥里预留，等工作流补上就能直接换。
+        </p>
       </div>
     </section>
 
@@ -1116,6 +1189,119 @@
   v.addEventListener("loadeddata", function () { v.classList.add("is-active"); });
   var p = v.play();
   if (p && p.catch) p.catch(function () {});
+})();
+
+/* ---- 真机生成：调用站主电脑上的 krea2-bridge ---- */
+(function () {
+  var API = "__ST_API__";
+  var $ = function (id) { return document.getElementById(id); };
+  var go = $("liveGo"), status = $("liveStatus"), out = $("liveOut"),
+      img = $("liveImg"), cap = $("liveCap"), inviteEl = $("liveInvite"),
+      apiEl = $("liveApi"), promptEl = $("livePrompt"), sizeEl = $("liveSize");
+  if (!go) return;
+
+  var savedInvite = localStorage.getItem("st_invite") || "";
+  if (savedInvite) inviteEl.value = savedInvite;
+  var savedApi = localStorage.getItem("st_api") || "";
+  if (savedApi) apiEl.value = savedApi;
+
+  // 支持分享链接直接带参数：?api=https://xxx.trycloudflare.com&invite=alice-7f3k
+  var params = new URLSearchParams(location.search);
+  if (params.get("api")) {
+    apiEl.value = params.get("api").trim();
+    localStorage.setItem("st_api", apiEl.value);
+  }
+  if (params.get("invite")) {
+    inviteEl.value = params.get("invite").trim();
+    localStorage.setItem("st_invite", inviteEl.value);
+  }
+
+  var timers = {};
+
+  function apiBase() {
+    return (apiEl.value.trim() || API).replace(/\/+$/, "");
+  }
+  function setStatus(text, isErr) {
+    status.textContent = text;
+    status.classList.toggle("err", !!isErr);
+  }
+  function fail(message) {
+    setStatus(message, true);
+    go.disabled = false;
+    go.textContent = "生成一张";
+  }
+
+  inviteEl.addEventListener("change", function () {
+    localStorage.setItem("st_invite", inviteEl.value.trim());
+  });
+  apiEl.addEventListener("change", function () {
+    localStorage.setItem("st_api", apiEl.value.trim());
+  });
+
+  go.addEventListener("click", function () {
+    var invite = inviteEl.value.trim();
+    var prompt = promptEl.value.trim();
+    if (!apiBase()) {
+      setStatus("站主还没配服务地址：在链接后面加 ?api=https://… 再打开即可。", true);
+      apiEl.focus();
+      return;
+    }
+    if (!invite) { inviteEl.focus(); setStatus("先填邀请码。", true); return; }
+    if (!prompt) { promptEl.focus(); setStatus("先写一句提示词。", true); return; }
+    localStorage.setItem("st_invite", invite);
+
+    var dims = sizeEl.value.split("x").map(Number);
+    go.disabled = true;
+    go.textContent = "生成中…";
+    out.hidden = true;
+    setStatus("连接本机服务…");
+
+    fetch(apiBase() + "/api/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-invite": invite },
+      body: JSON.stringify({ prompt: prompt, width: dims[0], height: dims[1], workflow: "krea2" })
+    }).then(function (res) {
+      return res.json().then(function (body) {
+        if (!res.ok) {
+          var detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail || body);
+          throw new Error(detail || ("HTTP " + res.status));
+        }
+        return body;
+      });
+    }).then(function (job) {
+      setStatus("已排队，第 " + job.position + " 位。");
+      var started = Date.now();
+      timers.poll = setInterval(function () {
+        fetch(apiBase() + "/api/job/" + job.id, { headers: { "x-invite": invite } })
+          .then(function (r) { return r.json(); })
+          .then(function (state) {
+            var seconds = Math.round((Date.now() - started) / 1000);
+            if (state.status === "queued") {
+              setStatus("排队中，" + seconds + " 秒。");
+            } else if (state.status === "running") {
+              setStatus("显卡在跑，" + seconds + " 秒。");
+            } else if (state.status === "done") {
+              clearInterval(timers.poll);
+              img.src = apiBase() + state.url;
+              cap.textContent = dims[0] + " × " + dims[1] + " · " + seconds + " 秒 · Krea 2 Turbo";
+              out.hidden = false;
+              setStatus("完成，用时 " + seconds + " 秒。");
+              go.disabled = false;
+              go.textContent = "再生成一张";
+            } else if (state.status === "error" || state.status === "blocked") {
+              clearInterval(timers.poll);
+              fail(state.error || "生成失败，换个提示词试试。");
+            }
+          })
+          .catch(function () {
+            clearInterval(timers.poll);
+            fail("轮询中断，服务可能掉线了。");
+          });
+      }, 2000);
+    }).catch(function (err) {
+      fail("没连上：" + err.message);
+    });
+  });
 })();
 </script>
 </body>
