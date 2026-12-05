@@ -491,8 +491,52 @@
     .lab-inputs{grid-template-columns:1fr;}
   }
 </style>
+<style id="site-shell">
+  /* 与站点新子页一致的动态背景 + 玻璃态外壳 */
+  body{background:#1b1f1d;}
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#1b1f1d;}
+  .bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease;}
+  .bg-video.is-active{opacity:1;}
+  .bg-video[data-bg="day"]{object-position:62% 50%;}
+  .bg-scrim{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(16,20,18,.30) 0%,rgba(16,20,18,0) 26%,rgba(16,20,18,0) 62%,rgba(16,20,18,.38) 100%);}
+  .page{position:relative;z-index:1;}
+  .page > .container{
+    margin:34px auto 26px;padding:8px 44px 12px;
+    background:rgba(251,250,247,.62);
+    border:1px solid rgba(255,255,255,.55);
+    border-radius:18px;
+    backdrop-filter:blur(14px) saturate(1.3) brightness(1.3);
+    -webkit-backdrop-filter:blur(14px) saturate(1.3) brightness(1.3);
+    box-shadow:0 22px 54px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .sidebar{
+    background:rgba(251,250,247,.5);
+    border-right:1px solid rgba(255,255,255,.45);
+    backdrop-filter:blur(14px) saturate(1.3) brightness(1.42);
+    -webkit-backdrop-filter:blur(14px) saturate(1.3) brightness(1.42);
+  }
+  .side-nav a::before{background:rgba(251,250,247,.5);}
+  .mobile-bar{background:rgba(251,250,247,.72);backdrop-filter:blur(14px);}
+  @media (max-width:980px){
+    .page > .container{margin:16px auto 14px;padding:6px 24px 10px;border-radius:16px;}
+  }
+  @media (max-width:640px){
+    .page > .container{margin:0;padding:14px 18px 20px;border:0;border-radius:0;
+      background:rgba(251,250,247,.88);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+  }
+</style>
 </head>
 <body>
+
+<div class="bg" aria-hidden="true">
+  <video class="bg-video is-active" data-bg="day" poster="assets/bg-day.jpg"
+         autoplay muted loop playsinline preload="auto">
+    <source src="assets/bg-day-720.mp4" media="(max-width:640px)" type="video/mp4">
+    <source src="assets/bg-day.mp4" type="video/mp4">
+  </video>
+  <div class="bg-scrim"></div>
+</div>
 
 <aside class="sidebar">
   <a class="brand" href="index.html">
@@ -1064,6 +1108,14 @@
       setStatus("示例图片加载失败，请直接上传");
     });
   }
+})();
+
+(function () {
+  var v = document.querySelector(".bg-video");
+  if (!v) return;
+  v.addEventListener("loadeddata", function () { v.classList.add("is-active"); });
+  var p = v.play();
+  if (p && p.catch) p.catch(function () {});
 })();
 </script>
 </body>
