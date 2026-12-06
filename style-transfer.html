@@ -547,6 +547,27 @@
       background:rgba(251,250,247,.88);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
   }
 </style>
+
+<style>
+  .live-ref{margin-top:16px;padding:13px 15px;background:#fbfaf6;border:1px solid var(--line);border-radius:12px;}
+  .live-ref[hidden]{display:none;}
+  .live-ref-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--ink-soft);}
+  .live-ref-body{display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap;}
+  .live-ref-body img{width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#fff;}
+  .live-ref-name{font-size:12px;color:var(--ink-mute);font-family:var(--mono);}
+  .live-pick{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;}
+  .live-pick input{display:none;}
+  .live-pick:hover{border-color:var(--accent);}
+  .live-mini{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;
+    font-size:11.5px;color:var(--ink-soft);cursor:pointer;font-family:inherit;}
+  .live-mini:hover{border-color:var(--accent);color:var(--accent-ink);}
+  .live-denoise{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);}
+  .live-denoise[hidden]{display:none;}
+  .live-denoise input[type=range]{flex:1;min-width:150px;accent-color:var(--accent);}
+  .live-denoise b{color:var(--accent-ink);font-family:var(--mono);}
+  .live-hint{font-size:11.5px;color:var(--ink-mute);}
+</style>
 </head>
 <body>
 
@@ -716,6 +737,10 @@
           </div>
           <div class="live-side">
             <div>
+              <label for="liveModel">模型</label>
+              <select id="liveModel"></select>
+            </div>
+            <div>
               <label for="liveSize">尺寸</label>
               <select id="liveSize">
                 <option value="1024x1024" selected>1024 × 1024</option>
@@ -734,6 +759,24 @@
           </div>
         </div>
 
+        <div class="live-ref" id="liveRef" hidden>
+          <div class="live-ref-head">
+            <span>参考图（这个模型需要一张原图）</span>
+            <button type="button" class="live-mini" id="liveRefFromLab">用上面实操台的内容图</button>
+          </div>
+          <div class="live-ref-body">
+            <img id="liveRefPrev" alt="参考图预览" hidden>
+            <label class="live-pick"><input type="file" id="liveRefFile" accept="image/*">选一张图</label>
+            <span class="live-ref-name" id="liveRefName">未选择</span>
+          </div>
+        </div>
+
+        <div class="live-denoise" id="liveDenoiseWrap" hidden>
+          <label for="liveDenoise">重绘幅度 <b id="liveDenoiseOut">0.55</b></label>
+          <input type="range" id="liveDenoise" min="0.15" max="0.95" step="0.05" value="0.55">
+          <span class="live-hint">小一点更接近原图，大一点更像重画。</span>
+        </div>
+
         <div class="live-actions">
           <button type="button" class="btn" id="liveGo">生成一张</button>
           <span class="live-status" id="liveStatus">等待中。</span>
@@ -745,8 +788,8 @@
         </figure>
 
         <p class="live-note">
-          说明：这一栏走的是站主电脑上的真实扩散模型，提示词会离开浏览器；上面的本地迁移实验则完全不上传。
-          目前接的是 Krea 2 Turbo 文生图，参考图接口已经在桥里预留，等工作流补上就能直接换。
+          说明：这一栏走的是站主电脑上的真实扩散模型，提示词和参考图会离开浏览器；上面的本地迁移实验则完全不上传。
+          可选 Krea 2 文生图与图生图；Anima、MOSS-Image、MiniMax H3 的工作流还没装上，列表里会灰着，装上就能自动出现。
         </p>
       </div>
     </section>
@@ -1198,15 +1241,20 @@
   var $ = function (id) { return document.getElementById(id); };
   var go = $("liveGo"), status = $("liveStatus"), out = $("liveOut"),
       img = $("liveImg"), cap = $("liveCap"), inviteEl = $("liveInvite"),
-      apiEl = $("liveApi"), promptEl = $("livePrompt"), sizeEl = $("liveSize");
+      apiEl = $("liveApi"), promptEl = $("livePrompt"), sizeEl = $("liveSize"),
+      modelEl = $("liveModel"), refWrap = $("liveRef"), refFile = $("liveRefFile"),
+      refPrev = $("liveRefPrev"), refName = $("liveRefName"), refFromLab = $("liveRefFromLab"),
+      denoiseWrap = $("liveDenoiseWrap"), denoiseEl = $("liveDenoise"), denoiseOut = $("liveDenoiseOut");
   if (!go) return;
+
+  var models = [];
+  var ref = null;
 
   var savedInvite = localStorage.getItem("st_invite") || "";
   if (savedInvite) inviteEl.value = savedInvite;
   var savedApi = localStorage.getItem("st_api") || "";
   if (savedApi) apiEl.value = savedApi;
 
-  // 支持分享链接直接带参数：?api=https://xxx.trycloudflare.com&invite=alice-7f3k
   var params = new URLSearchParams(location.search);
   if (params.get("api")) {
     apiEl.value = params.get("api").trim();
@@ -1216,8 +1264,6 @@
     inviteEl.value = params.get("invite").trim();
     localStorage.setItem("st_invite", inviteEl.value);
   }
-
-  var timers = {};
 
   function apiBase() {
     return (apiEl.value.trim() || API).replace(/\/+$/, "");
@@ -1232,14 +1278,151 @@
     go.textContent = "生成一张";
   }
 
+  function currentModel() {
+    for (var i = 0; i < models.length; i++) {
+      if (models[i].name === modelEl.value) return models[i];
+    }
+    return null;
+  }
+
+  function syncSizes(m) {
+    var dw = m.default_width || 1024, dh = m.default_height || 1024;
+    var list = [[dw, dh]];
+    if (dw === dh) {
+      var small = Math.round(dw * 0.75 / 64) * 64;
+      list.push([dw, small]);
+      list.push([small, dh]);
+    } else {
+      var s = Math.min(dw, dh);
+      list.push([s, s]);
+    }
+    sizeEl.innerHTML = "";
+    list.forEach(function (p, i) {
+      var o = document.createElement("option");
+      o.value = p[0] + "x" + p[1];
+      o.textContent = p[0] + " × " + p[1];
+      if (i === 0) o.selected = true;
+      sizeEl.appendChild(o);
+    });
+  }
+
+  function syncModel() {
+    var m = currentModel();
+    if (!m) return;
+    refWrap.hidden = !m.requires_images;
+    var hasDenoise = m.default_denoise !== null && m.default_denoise !== undefined;
+    denoiseWrap.hidden = !hasDenoise;
+    if (hasDenoise) {
+      denoiseEl.value = m.default_denoise;
+      denoiseOut.textContent = Number(m.default_denoise).toFixed(2);
+    }
+    syncSizes(m);
+    if (!m.ready) {
+      go.disabled = true;
+      setStatus(m.label + " 还没就绪：缺工作流或权重，先换一个模型。", true);
+    } else {
+      go.disabled = false;
+      go.textContent = "生成一张";
+      setStatus("点生成开始；第一次会加载模型，可能要等几十秒。");
+    }
+  }
+
+  function loadModels() {
+    var base = apiBase();
+    if (!base) return;
+    fetch(base + "/api/models", { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (list) {
+        models = list;
+        modelEl.innerHTML = "";
+        list.forEach(function (m) {
+          var o = document.createElement("option");
+          o.value = m.name;
+          o.textContent = m.label + (m.ready ? "" : "（未就绪）");
+          o.disabled = !m.ready;
+          modelEl.appendChild(o);
+        });
+        var first = null;
+        for (var i = 0; i < list.length; i++) if (list[i].ready) { first = list[i]; break; }
+        if (first) modelEl.value = first.name;
+        syncModel();
+      })
+      .catch(function () {
+        setStatus("读取模型列表失败，检查服务地址能不能访问。", true);
+      });
+  }
+
+  function shrink(img, maxSide) {
+    var r = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.max(2, Math.round(img.naturalWidth * r));
+    var h = Math.max(2, Math.round(img.naturalHeight * r));
+    var cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(img, 0, 0, w, h);
+    return cv.toDataURL("image/jpeg", 0.9);
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { reject(new Error("读取失败")); };
+      im.src = src;
+    });
+  }
+
+  function useImage(img, name) {
+    var dataUrl = shrink(img, 1024);
+    ref = { data: dataUrl.split(",")[1] };
+    refPrev.src = dataUrl;
+    refPrev.hidden = false;
+    refName.textContent = name;
+    setStatus("参考图已就位，点生成。");
+  }
+
+  refFile.addEventListener("change", function () {
+    var file = refFile.files && refFile.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { setStatus("参考图要选图片文件。", true); return; }
+    var url = URL.createObjectURL(file);
+    loadImage(url).then(function (im) {
+      useImage(im, file.name);
+      URL.revokeObjectURL(url);
+    }).catch(function () {
+      setStatus("参考图读取失败，换一张试试。", true);
+    });
+  });
+
+  refFromLab.addEventListener("click", function () {
+    var lab = document.getElementById("imgContent");
+    if (!lab || !lab.src) { setStatus("上面还没有内容图。", true); return; }
+    loadImage(lab.src).then(function (im) {
+      useImage(im, "实操台内容图");
+    }).catch(function () {
+      setStatus("拿不到实操台的图，直接选一张吧。", true);
+    });
+  });
+
+  modelEl.addEventListener("change", function () {
+    refWrap.hidden = !currentModel() || !currentModel().requires_images;
+    syncModel();
+  });
+  denoiseEl.addEventListener("input", function () {
+    denoiseOut.textContent = Number(denoiseEl.value).toFixed(2);
+  });
   inviteEl.addEventListener("change", function () {
     localStorage.setItem("st_invite", inviteEl.value.trim());
   });
   apiEl.addEventListener("change", function () {
     localStorage.setItem("st_api", apiEl.value.trim());
+    loadModels();
   });
 
   go.addEventListener("click", function () {
+    var m = currentModel();
     var invite = inviteEl.value.trim();
     var prompt = promptEl.value.trim();
     if (!apiBase()) {
@@ -1247,11 +1430,20 @@
       apiEl.focus();
       return;
     }
+    if (!m) { setStatus("模型列表还没读到，稍等一下再点。", true); return; }
+    if (!m.ready) { setStatus(m.label + " 还没就绪，先换一个。", true); return; }
     if (!invite) { inviteEl.focus(); setStatus("先填邀请码。", true); return; }
     if (!prompt) { promptEl.focus(); setStatus("先写一句提示词。", true); return; }
+    if (m.requires_images && !ref) { setStatus("这个模型要先选一张参考图。", true); return; }
     localStorage.setItem("st_invite", invite);
 
     var dims = sizeEl.value.split("x").map(Number);
+    var body = { workflow: m.name, prompt: prompt, width: dims[0], height: dims[1] };
+    if (m.default_denoise !== null && m.default_denoise !== undefined) {
+      body.denoise = parseFloat(denoiseEl.value);
+    }
+    if (m.requires_images) body.images = { content: { data: ref.data } };
+
     go.disabled = true;
     go.textContent = "生成中…";
     out.hidden = true;
@@ -1260,19 +1452,19 @@
     fetch(apiBase() + "/api/generate", {
       method: "POST",
       headers: { "content-type": "application/json", "x-invite": invite },
-      body: JSON.stringify({ prompt: prompt, width: dims[0], height: dims[1], workflow: "krea2" })
+      body: JSON.stringify(body)
     }).then(function (res) {
-      return res.json().then(function (body) {
+      return res.json().then(function (data) {
         if (!res.ok) {
-          var detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail || body);
+          var detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data);
           throw new Error(detail || ("HTTP " + res.status));
         }
-        return body;
+        return data;
       });
     }).then(function (job) {
       setStatus("已排队，第 " + job.position + " 位。");
       var started = Date.now();
-      timers.poll = setInterval(function () {
+      var timer = setInterval(function () {
         fetch(apiBase() + "/api/job/" + job.id, { headers: { "x-invite": invite } })
           .then(function (r) { return r.json(); })
           .then(function (state) {
@@ -1282,20 +1474,21 @@
             } else if (state.status === "running") {
               setStatus("显卡在跑，" + seconds + " 秒。");
             } else if (state.status === "done") {
-              clearInterval(timers.poll);
+              clearInterval(timer);
               img.src = apiBase() + state.url;
-              cap.textContent = dims[0] + " × " + dims[1] + " · " + seconds + " 秒 · Krea 2 Turbo";
+              var extra = body.denoise ? " · 重绘 " + body.denoise.toFixed(2) : "";
+              cap.textContent = dims[0] + " × " + dims[1] + " · " + seconds + " 秒 · " + m.label + extra;
               out.hidden = false;
               setStatus("完成，用时 " + seconds + " 秒。");
               go.disabled = false;
               go.textContent = "再生成一张";
             } else if (state.status === "error" || state.status === "blocked") {
-              clearInterval(timers.poll);
+              clearInterval(timer);
               fail(state.error || "生成失败，换个提示词试试。");
             }
           })
           .catch(function () {
-            clearInterval(timers.poll);
+            clearInterval(timer);
             fail("轮询中断，服务可能掉线了。");
           });
       }, 2000);
@@ -1303,6 +1496,8 @@
       fail("没连上：" + err.message);
     });
   });
+
+  loadModels();
 })();
 </script>
 </body>
