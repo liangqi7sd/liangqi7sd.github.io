@@ -740,7 +740,7 @@
               <label for="liveModel">模型</label>
               <select id="liveModel"></select>
             </div>
-            <div>
+            <div id="liveSizeWrap">
               <label for="liveSize">尺寸</label>
               <select id="liveSize">
                 <option value="1024x1024" selected>1024 × 1024</option>
@@ -1310,6 +1310,7 @@
     var m = currentModel();
     if (!m) return;
     refWrap.hidden = !m.requires_images;
+    document.getElementById("liveSizeWrap").hidden = !!m.requires_images;
     var hasDenoise = m.default_denoise !== null && m.default_denoise !== undefined;
     denoiseWrap.hidden = !hasDenoise;
     if (hasDenoise) {
@@ -1477,7 +1478,8 @@
               clearInterval(timer);
               img.src = apiBase() + state.url;
               var extra = body.denoise ? " · 重绘 " + body.denoise.toFixed(2) : "";
-              cap.textContent = dims[0] + " × " + dims[1] + " · " + seconds + " 秒 · " + m.label + extra;
+              var sizeText = m.requires_images ? "跟随参考图尺寸" : dims[0] + " × " + dims[1];
+              cap.textContent = sizeText + " · " + seconds + " 秒 · " + m.label + extra;
               out.hidden = false;
               setStatus("完成，用时 " + seconds + " 秒。");
               go.disabled = false;
