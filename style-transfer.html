@@ -510,6 +510,16 @@
   .live-out img{max-width:100%;max-height:520px;border-radius:10px;border:1px solid var(--line);background:#fff;}
   .live-out figcaption{font-size:12px;color:var(--ink-mute);text-align:center;}
   .live-note{font-size:12px;line-height:1.7;color:var(--ink-mute);margin:12px 0 0;}
+  .live-quota{font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--ink-soft);}
+  .live-quota b{color:var(--accent-ink);}
+  .live-conn{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--ink-mute);font-family:var(--mono);}
+  .live-conn .dot{width:8px;height:8px;border-radius:50%;background:#c9c4b8;flex:none;}
+  .live-conn.ok .dot{background:#5b8c5a;}
+  .live-conn.warn .dot{background:#c08a2e;}
+  .live-conn.bad .dot{background:#b0553f;}
+  .live-conn.ok{color:#4f7a4e;}
+  .live-conn.warn{color:#8a6420;}
+  .live-conn.bad{color:#a4553f;}
   @media (max-width:720px){.live-grid{grid-template-columns:1fr;}}
 </style>
 <style id="site-shell">
@@ -749,8 +759,8 @@
               </select>
             </div>
             <div>
-              <label for="liveInvite">邀请码（向站主要）</label>
-              <input type="text" id="liveInvite" autocomplete="off" spellcheck="false" placeholder="例如 alice-7f3k">
+              <label>今日额度</label>
+              <div class="live-quota" id="liveQuota">读取中…</div>
             </div>
             <div>
               <label for="liveApi">服务地址（留空用默认）</label>
@@ -781,6 +791,8 @@
           <button type="button" class="btn" id="liveGo">生成一张</button>
           <span class="live-status" id="liveStatus">等待中。</span>
         </div>
+
+        <div class="live-conn" id="liveConn"><span class="dot"></span><span id="liveConnText">正在检查服务连接…</span></div>
 
         <figure class="live-out" id="liveOut" hidden>
           <img id="liveImg" alt="Krea 2 在本机生成的图">
@@ -1240,8 +1252,9 @@
   var API = "https://comfy.liang7.xyz";
   var $ = function (id) { return document.getElementById(id); };
   var go = $("liveGo"), status = $("liveStatus"), out = $("liveOut"),
-      img = $("liveImg"), cap = $("liveCap"), inviteEl = $("liveInvite"),
-      apiEl = $("liveApi"), promptEl = $("livePrompt"), sizeEl = $("liveSize"),
+      img = $("liveImg"), cap = $("liveCap"), apiEl = $("liveApi"),
+      quotaEl = $("liveQuota"), connEl = $("liveConn"), connText = $("liveConnText"),
+      promptEl = $("livePrompt"), sizeEl = $("liveSize"),
       modelEl = $("liveModel"), refWrap = $("liveRef"), refFile = $("liveRefFile"),
       refPrev = $("liveRefPrev"), refName = $("liveRefName"), refFromLab = $("liveRefFromLab"),
       denoiseWrap = $("liveDenoiseWrap"), denoiseEl = $("liveDenoise"), denoiseOut = $("liveDenoiseOut");
@@ -1250,8 +1263,6 @@
   var models = [];
   var ref = null;
 
-  var savedInvite = localStorage.getItem("st_invite") || "";
-  if (savedInvite) inviteEl.value = savedInvite;
   var savedApi = localStorage.getItem("st_api") || "";
   if (savedApi) apiEl.value = savedApi;
 
@@ -1259,10 +1270,6 @@
   if (params.get("api")) {
     apiEl.value = params.get("api").trim();
     localStorage.setItem("st_api", apiEl.value);
-  }
-  if (params.get("invite")) {
-    inviteEl.value = params.get("invite").trim();
-    localStorage.setItem("st_invite", inviteEl.value);
   }
 
   function apiBase() {
@@ -1276,6 +1283,45 @@
     setStatus(message, true);
     go.disabled = false;
     go.textContent = "生成一张";
+    refreshHealth();
+  }
+
+  function setConn(state, text) {
+    connEl.className = "live-conn" + (state ? " " + state : "");
+    connText.textContent = text;
+  }
+  function showQuota(data) {
+    if (!data || typeof data.remaining !== "number") return;
+    quotaEl.innerHTML = "今日可生成 <b>" + data.limit + "</b> 张 · 剩余 <b>" + data.remaining + "</b> 张";
+  }
+  function refreshHealth() {
+    var base = apiBase();
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 6000);
+    fetch(base + "/api/health", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        clearTimeout(timer);
+        return r.json().then(function (data) { return { ok: r.ok, status: r.status, data: data }; });
+      })
+      .then(function (res) {
+        if (!res.ok) {
+          setConn("bad", "服务返回 HTTP " + res.status);
+          quotaEl.textContent = "今日额度：读取失败";
+          return;
+        }
+        showQuota(res.data);
+        if (res.data.comfy) {
+          setConn("ok", "连接正常 · " + base.replace(/^https?:\/\//, "") + (res.data.queued ? " · 排队 " + res.data.queued + " 张" : ""));
+        } else {
+          setConn("warn", "服务在线，但 ComfyUI 未连上：" + (res.data.comfy_reason || "未知原因"));
+        }
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        var why = err && err.name === "AbortError" ? "请求超时（6 秒无响应）" : "网络不通、地址错误或跨域被拦截";
+        setConn("bad", "连接断开：" + why + " · " + base.replace(/^https?:\/\//, ""));
+        quotaEl.textContent = "今日额度：—";
+      });
   }
 
   function currentModel() {
@@ -1351,8 +1397,9 @@
         if (first) modelEl.value = first.name;
         syncModel();
       })
-      .catch(function () {
+      .catch(function (err) {
         setStatus("读取模型列表失败，检查服务地址能不能访问。", true);
+        setConn("bad", "连接断开：" + (err && err.name === "TypeError" ? "网络不通、地址错误或跨域被拦截" : (err && err.message) || "未知原因"));
       });
   }
 
@@ -1414,17 +1461,14 @@
   denoiseEl.addEventListener("input", function () {
     denoiseOut.textContent = Number(denoiseEl.value).toFixed(2);
   });
-  inviteEl.addEventListener("change", function () {
-    localStorage.setItem("st_invite", inviteEl.value.trim());
-  });
   apiEl.addEventListener("change", function () {
     localStorage.setItem("st_api", apiEl.value.trim());
     loadModels();
+    refreshHealth();
   });
 
   go.addEventListener("click", function () {
     var m = currentModel();
-    var invite = inviteEl.value.trim();
     var prompt = promptEl.value.trim();
     if (!apiBase()) {
       setStatus("站主还没配服务地址：在链接后面加 ?api=https://… 再打开即可。", true);
@@ -1433,10 +1477,9 @@
     }
     if (!m) { setStatus("模型列表还没读到，稍等一下再点。", true); return; }
     if (!m.ready) { setStatus(m.label + " 还没就绪，先换一个。", true); return; }
-    if (!invite) { inviteEl.focus(); setStatus("先填邀请码。", true); return; }
     if (!prompt) { promptEl.focus(); setStatus("先写一句提示词。", true); return; }
     if (m.requires_images && !ref) { setStatus("这个模型要先选一张参考图。", true); return; }
-    localStorage.setItem("st_invite", invite);
+    localStorage.setItem("st_api", apiEl.value.trim());
 
     var dims = sizeEl.value.split("x").map(Number);
     var body = { workflow: m.name, prompt: prompt, width: dims[0], height: dims[1] };
@@ -1452,7 +1495,7 @@
 
     fetch(apiBase() + "/api/generate", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-invite": invite },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(body)
     }).then(function (res) {
       return res.json().then(function (data) {
@@ -1466,7 +1509,7 @@
       setStatus("已排队，第 " + job.position + " 位。");
       var started = Date.now();
       var timer = setInterval(function () {
-        fetch(apiBase() + "/api/job/" + job.id, { headers: { "x-invite": invite } })
+        fetch(apiBase() + "/api/job/" + job.id, { cache: "no-store" })
           .then(function (r) { return r.json(); })
           .then(function (state) {
             var seconds = Math.round((Date.now() - started) / 1000);
@@ -1484,6 +1527,7 @@
               setStatus("完成，用时 " + seconds + " 秒。");
               go.disabled = false;
               go.textContent = "再生成一张";
+              refreshHealth();
             } else if (state.status === "error" || state.status === "blocked") {
               clearInterval(timer);
               fail(state.error || "生成失败，换个提示词试试。");
@@ -1500,6 +1544,8 @@
   });
 
   loadModels();
+  refreshHealth();
+  setInterval(refreshHealth, 30000);
 })();
 </script>
 </body>
