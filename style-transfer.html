@@ -1291,8 +1291,15 @@
     connText.textContent = text;
   }
   function showQuota(data) {
-    if (!data || typeof data.remaining !== "number") return;
-    quotaEl.innerHTML = "今日可生成 <b>" + data.limit + "</b> 张 · 剩余 <b>" + data.remaining + "</b> 张";
+    if (!data) return;
+    var limit = data.limit, used = data.used_today;
+    var remaining = typeof data.remaining === "number" ? data.remaining
+      : (typeof limit === "number" && typeof used === "number" ? Math.max(0, limit - used) : null);
+    if (remaining === null || typeof limit !== "number") {
+      quotaEl.textContent = "今日额度：服务器未返回";
+      return;
+    }
+    quotaEl.innerHTML = "今日可生成 <b>" + limit + "</b> 张 · 剩余 <b>" + remaining + "</b> 张";
   }
   function refreshHealth() {
     var base = apiBase();
