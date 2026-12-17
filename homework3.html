@@ -4,34 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第三次作业：AI绘画大师 · 汪子恒</title>
-<meta name="description" content="MOSS-Image、Anima、Krea 2、MiniMax H3-Image 四个开源图像生成模型的综合能力对比分析，第三次作业全文。">
+<meta name="description" content="MOSS-Image、Anima、Krea 2、MiniMax H3-Image 四个开源图像生成模型的综合能力对比分析，横向滑动浏览版。">
 <style>
   :root{
-    --sidebar-w:252px;
     --bg:#fbfaf7;
-    --side-bg:#f3f2ec;
     --surface:#ffffff;
     --ink:#1d211e;
     --ink-soft:#4e554f;
-    --ink-mute:#6b726b;
+    --mute:#6b726b;
     --line:#e5e3da;
     --line-soft:#efeee7;
     --accent:#2f6f5e;
     --accent-ink:#1f4e40;
     --accent-soft:#e9f1ed;
-    --radius:12px;
+    --accent-mid:#cfe0d9;
+    --focus:#c2410c;
+    --focus-soft:#fbeadf;
+    --g2:#dedcd3;
+    --g1:#e9e8e1;
+    --g0:#f3f2ec;
     --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
   }
   *{box-sizing:border-box;}
-  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+  html,body{height:100%;}
   body{
-    margin:0;
-    background:#1b1f1d;
-    color:var(--ink);
+    margin:0;background:#1b1f1d;color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    font-size:16px;
-    line-height:1.9;
+    font-size:16px;line-height:1.7;
     -webkit-font-smoothing:antialiased;
+    overflow:hidden;
   }
   ::selection{background:var(--accent-soft);color:var(--accent-ink);}
 
@@ -39,7 +40,7 @@
   body[data-bg="day"]{
     --tint:22,50,41;            /* 晴昼：墨绿 */
     --glow:236,214,158;         /* 晴昼：暖金高光 */
-    --card-alpha:.50;
+    --card-alpha:.55;
     --card-bright:1.46;
     --accent:#2f6f5e;
     --accent-ink:#1b4638;
@@ -47,7 +48,7 @@
   body[data-bg="night"]{
     --tint:13,25,47;            /* 雨夜：深蓝 */
     --glow:152,202,236;         /* 雨夜：冷青高光 */
-    --card-alpha:.56;
+    --card-alpha:.62;
     --card-bright:1.64;
     --accent:#2b578c;
     --accent-ink:#1a3a60;
@@ -70,10 +71,27 @@
       linear-gradient(180deg,rgba(16,20,18,.30) 0%,rgba(16,20,18,0) 26%,rgba(16,20,18,0) 62%,rgba(16,20,18,.38) 100%);
   }
 
-  /* ---------- 玻璃态容器（与主页 .card 同一套配方） ---------- */
-  .page{position:relative;z-index:1;}
-  .page > .container,
-  .footer > .container{
+  /* ---------- 横向滑动骨架 ---------- */
+  .deck{
+    position:relative;z-index:1;width:100%;
+    height:100vh;height:100dvh;
+    display:flex;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;
+    scroll-behavior:smooth;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .deck::-webkit-scrollbar{display:none;}
+  .slide{
+    flex:0 0 100%;width:100%;height:100%;
+    scroll-snap-align:start;scroll-snap-stop:always;
+    display:flex;overflow-y:auto;
+    padding:clamp(22px,4.2vh,52px) clamp(18px,4.8vw,78px) clamp(64px,8vh,90px);
+  }
+  .slide > .slide-inner{margin:auto;}
+  .slide-inner{
+    width:100%;max-width:1080px;
+    padding:clamp(20px,3vw,42px) clamp(18px,3.2vw,46px);
     background:rgba(251,250,247,var(--card-alpha));
     border:1px solid rgba(255,255,255,.55);
     border-radius:18px;
@@ -82,188 +100,181 @@
     box-shadow:0 22px 54px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.35);
     transition:background .3s ease;
   }
-  .page > .container{margin:34px auto 26px;padding:8px 44px 12px;}
-  .footer{border-top:0;}
-  .footer > .container{margin:0 auto 34px;padding-top:22px;padding-bottom:26px;}
-  .footer > .container .footer-inner{padding-top:0;padding-bottom:0;}
 
-  /* 背景切换按钮 */
-  .bg-switch{
-    display:inline-flex;align-items:center;gap:7px;
-    padding:5px 11px 5px 7px;border-radius:999px;cursor:pointer;
-    font:inherit;font-size:11.5px;font-weight:600;line-height:1.4;
-    color:var(--ink-soft);background:rgba(255,255,255,.52);
-    border:1px solid rgba(var(--glow),.55);
-    transition:background .15s ease,border-color .15s ease,color .15s ease;
-  }
-  .bg-switch:hover{background:var(--accent-soft);color:var(--accent-ink);}
-  .bg-switch .ico{
-    width:16px;height:16px;border-radius:50%;flex:0 0 auto;
-    background:conic-gradient(from 210deg,#f6d58a,#2f6f5e 55%,#1b2438);
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
-  }
-  .bg-switch:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
-  .sidebar > .bg-switch{margin-top:auto;margin-bottom:12px;align-self:flex-start;}
-  .sidebar > .bg-switch + .side-foot{margin-top:0;}
-
-  /* ---------- 左侧竖向导航（与首页一致） ---------- */
-  .sidebar{
-    position:fixed;top:0;left:0;bottom:0;z-index:50;
-    width:var(--sidebar-w);
-    display:flex;flex-direction:column;
-    padding:34px 22px 22px;
-    background:rgba(251,250,247,var(--card-alpha));
-    border-right:1px solid rgba(255,255,255,.45);
-    backdrop-filter:blur(14px) saturate(1.3) brightness(var(--card-bright));
-    -webkit-backdrop-filter:blur(14px) saturate(1.3) brightness(var(--card-bright));
-    overflow-y:auto;
-  }
-  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);}
-  .brand-mark{
-    flex:0 0 auto;width:36px;height:36px;border-radius:50%;
-    display:grid;place-items:center;
-    background:var(--accent);color:#fff;
-    font-size:14px;font-weight:650;letter-spacing:.02em;
-  }
-  .brand-text b{display:block;font-size:14.5px;font-weight:650;line-height:1.3;letter-spacing:.01em;}
-  .brand-text span{
-    display:block;margin-top:2px;
-    font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
-    color:var(--ink-mute);text-transform:uppercase;
-  }
-  .nav-title{
-    margin:38px 0 10px 10px;
-    font-family:var(--mono);font-size:10px;font-weight:600;
-    letter-spacing:.13em;color:var(--ink-mute);text-transform:uppercase;
-  }
-  .side-nav{position:relative;display:flex;flex-direction:column;gap:1px;}
-  .side-nav::before{
-    content:"";position:absolute;left:9px;top:8px;bottom:8px;width:1px;
-    background:var(--line);
-  }
-  .side-nav a{
-    position:relative;display:flex;flex-direction:column;
-    padding:8px 8px 8px 27px;border-radius:7px;
-    text-decoration:none;
-    transition:background .15s ease;
-  }
-  .side-nav a::before{
-    content:"";position:absolute;left:5px;top:50%;width:8px;height:8px;margin-top:-4px;
-    border-radius:50%;background:var(--side-bg);border:1.5px solid #c8cac3;
-    transition:.15s ease;
-  }
-  .side-nav a:hover{background:rgba(47,111,94,.055);}
-  .nav-date{
-    font-family:var(--mono);font-size:10px;line-height:1.5;
-    letter-spacing:.05em;color:var(--ink-mute);
-    transition:color .15s ease;
-  }
-  .nav-label{
-    font-size:13.5px;line-height:1.55;font-weight:560;
-    color:var(--ink-soft);transition:color .15s ease;
-  }
-  .side-nav a.active{background:var(--accent-soft);}
-  .side-nav a.active::before{
-    background:var(--accent);border-color:var(--accent);
-    box-shadow:0 0 0 3px rgba(47,111,94,.12);
-  }
-  .side-nav a.active .nav-date,
-  .side-nav a.active .nav-label{color:var(--accent-ink);}
-  .side-foot{
-    margin-top:auto;padding-top:18px;
-    border-top:1px solid var(--line);
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    font-family:var(--mono);font-size:10px;letter-spacing:.02em;
-    color:var(--ink-mute);
-  }
-  .side-foot a{color:var(--ink-mute);text-decoration:none;}
-  .side-foot a:hover{color:var(--accent-ink);}
-
-  /* ---------- 页面主体 ---------- */
-  .page{margin-left:var(--sidebar-w);}
-  .container{max-width:860px;margin:0 auto;padding:0 44px;}
-
-  .hero{padding:76px 0 40px;border-bottom:1px solid var(--line);}
-  .eyebrow{
-    display:flex;align-items:center;gap:9px;
-    font-family:var(--mono);font-size:10px;font-weight:600;
+  .kicker{
+    display:flex;align-items:center;gap:10px;
+    font-family:var(--mono);font-size:11px;font-weight:600;
     letter-spacing:.14em;color:var(--accent-ink);text-transform:uppercase;
   }
-  .eyebrow::before{content:"";width:18px;height:1px;background:var(--accent);}
-  .hero h1{
-    margin:18px 0 0;max-width:740px;
-    font-size:clamp(29px,3.4vw,40px);line-height:1.32;
-    font-weight:680;letter-spacing:-.022em;
+  .kicker::before{content:"";width:18px;height:1px;background:var(--accent);}
+  h1.title{
+    margin:14px 0 0;
+    font-size:clamp(30px,4.4vw,54px);line-height:1.24;
+    font-weight:680;letter-spacing:-.022em;text-wrap:balance;
   }
-  .doc-head{margin-top:28px;padding-top:24px;border-top:1px solid var(--line-soft);}
+  h2.title{
+    margin:12px 0 0;
+    font-size:clamp(23px,2.9vw,36px);line-height:1.3;
+    font-weight:670;letter-spacing:-.016em;text-wrap:balance;
+  }
   .doc-title{
-    margin:0 0 8px;
-    font-size:clamp(19px,2.2vw,22px);font-weight:650;
-    line-height:1.5;letter-spacing:-.01em;
+    margin:14px 0 0;font-size:clamp(18px,2vw,24px);font-weight:650;line-height:1.4;
   }
-  .doc-sub{margin:0;font-size:14.5px;line-height:1.8;color:var(--ink-soft);}
-  .doc-meta{
-    margin:9px 0 0;
-    font-family:var(--mono);font-size:11.5px;line-height:1.85;
-    letter-spacing:.01em;color:var(--ink-mute);
+  .sub{margin:12px 0 0;font-size:clamp(14px,1.3vw,17px);color:var(--ink-soft);}
+  .so-what{
+    margin:20px 0 0;padding-left:14px;border-left:3px solid var(--accent);
+    font-size:clamp(14.5px,1.45vw,18px);line-height:1.6;font-weight:600;color:var(--accent-ink);
   }
-
-  .section{padding:48px 0 40px;border-bottom:1px solid var(--line-soft);scroll-margin-top:28px;}
-  .section:last-of-type{border-bottom:0;padding-bottom:52px;}
-  .section > h2{
-    margin:0 0 18px;
-    font-size:clamp(20px,2.3vw,22px);font-weight:660;
-    line-height:1.5;letter-spacing:-.012em;
+  .figure{margin:22px 0 0;}
+  .figcap{margin:10px 0 0;font-size:12.5px;color:var(--mute);}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:4px 11px;border-radius:999px;
+    border:1px solid var(--line);background:var(--surface);
+    font-size:13px;color:var(--ink-soft);
   }
-  h3{margin:32px 0 9px;font-size:16.5px;font-weight:650;line-height:1.6;letter-spacing:-.004em;}
+  .chip b{color:var(--ink);font-weight:650;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
+  .names{margin-top:18px;font-family:var(--mono);font-size:12.5px;letter-spacing:.02em;color:var(--mute);}
+  .hint{margin-top:10px;font-size:12.5px;color:var(--mute);}
 
-  p{margin:0 0 15px;text-align:justify;text-justify:inter-ideograph;}
-  strong{font-weight:650;color:var(--ink);}
+  /* ---------- 封面 ---------- */
+  .cover{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(20px,4vw,52px);align-items:center;}
+  .cover-visual{
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--g0);
+    aspect-ratio:1/1;max-height:58vh;margin-left:auto;width:100%;
+  }
+  .cover-visual img{display:block;width:100%;height:100%;object-fit:cover;}
 
-  ul{margin:0 0 16px;padding-left:1.25em;}
-  li{margin:0 0 7px;text-align:justify;text-justify:inter-ideograph;}
-  li::marker{color:#b9bdb5;}
+  /* ---------- 四模型定位卡 ---------- */
+  .quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px;}
+  .qcard{
+    display:flex;flex-direction:column;background:var(--surface);
+    border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  }
+  .qcard .ph{aspect-ratio:1/1;background:var(--g0);overflow:hidden;}
+  .qcard .ph img{display:block;width:100%;height:100%;object-fit:cover;}
+  .qcard .meta{padding:11px 13px 13px;}
+  .qcard .m{font-size:15px;font-weight:650;line-height:1.4;}
+  .qcard .k{margin-top:3px;font-size:13.5px;color:var(--ink-soft);line-height:1.5;}
 
-  a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid rgba(47,111,94,.25);overflow-wrap:anywhere;}
-  a:hover{border-bottom-color:var(--accent);}
-
-  /* ---------- 模型案例卡 ---------- */
-  .cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:4px 0 22px;}
-  .case{
-    display:flex;flex-direction:column;gap:12px;
-    background:var(--surface);
+  /* ---------- 流程图 ---------- */
+  .flow{
+    display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);
+    gap:0;margin-top:24px;align-items:center;
+  }
+  .flow.four{
+    grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr);
+  }
+  .node{
+    position:relative;padding:14px 14px 16px;background:var(--surface);
     border:1px solid var(--line);border-radius:12px;
-    padding:14px 16px 16px;
   }
-  .case-line{margin:0;font-size:14px;line-height:1.75;color:var(--ink-soft);text-align:left;text-wrap:balance;}
-  .case-line strong{color:var(--ink);font-weight:650;}
-  .case-shot{display:flex;justify-content:center;border-bottom:0;margin-top:auto;}
-  .case-shot:hover{border-bottom:0;}
-  .case-shot img{
-    display:block;width:auto;max-width:100%;max-height:300px;
-    border-radius:8px;border:1px solid var(--line-soft);background:#f7f6f1;
-  }
+  .node .n{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--mute);}
+  .node .t{margin-top:5px;font-size:16px;font-weight:650;}
+  .node .d{margin-top:4px;font-size:13px;color:var(--ink-soft);line-height:1.55;}
+  .node.hot{border-color:var(--accent);background:var(--accent-soft);}
+  .arrow{display:grid;place-items:center;color:#b9bdb5;font-size:20px;}
+  .rulers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px;}
+  .ruler{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);}
+  .ruler .t{font-size:15px;font-weight:650;}
+  .ruler .d{margin-top:4px;font-size:13.5px;color:var(--ink-soft);}
 
-  /* ---------- 摘要「图一」· MOSS 精选案例（右侧轮播 + 固定工作流） ---------- */
+  /* ---------- 状态矩阵（画风迁移） ---------- */
+  .matrix{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;min-width:0;}
+  .matrix th{
+    padding:0 12px 10px;text-align:left;
+    font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--mute);
+    border-bottom:1px solid var(--line);
+  }
+  .matrix td{padding:12px 12px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+  .matrix tr:last-child td{border-bottom:0;}
+  .matrix .name{font-weight:650;}
+  .yes{color:var(--accent-ink);font-weight:650;}
+  .no{color:#a9ada6;}
+  .matrix tr.hot td{background:var(--accent-soft);}
+  .matrix tr.hot td:first-child{box-shadow:inset 3px 0 0 var(--accent);}
+  .matrix tr.dim td{color:#a9ada6;}
+  .matrix tr.dim .name{color:var(--mute);font-weight:560;}
+  .note-line{margin-top:14px;font-size:13.5px;color:var(--ink-soft);}
+  .note-line b{color:var(--ink);font-weight:650;}
+  .note-line a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid rgba(47,111,94,.25);}
+  .note-line a:hover{border-bottom-color:var(--accent);}
+
+  /* ---------- 实操步骤 ---------- */
+  .steps{display:flex;flex-direction:column;gap:8px;margin-top:18px;}
+  .step{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  }
+  .step .n{font-family:var(--mono);font-size:12px;font-weight:650;color:var(--accent-ink);flex:0 0 auto;padding-top:2px;}
+  .step b{font-size:14.5px;}
+  .step p{margin:2px 0 0;font-size:13px;color:var(--ink-soft);line-height:1.6;text-align:left;}
+  code{font-family:var(--mono);font-size:12.5px;background:var(--accent-soft);padding:1px 5px;border-radius:4px;color:var(--accent-ink);}
+
+  /* ---------- 热力图 ---------- */
+  .heat{display:grid;grid-template-columns:minmax(120px,1.1fr) repeat(4,minmax(0,1fr));gap:6px;margin-top:18px;}
+  .heat .h{
+    padding:0 8px 8px;font-family:var(--mono);font-size:11.5px;font-weight:600;
+    letter-spacing:.03em;color:var(--mute);text-align:center;
+  }
+  .heat .h.l{text-align:left;}
+  .heat .dim{display:flex;align-items:center;padding:0 8px;font-size:14px;color:var(--ink-soft);}
+  .cell{
+    display:grid;place-items:center;height:36px;border-radius:7px;
+    font-family:var(--mono);font-size:12px;color:var(--mute);
+    background:var(--g1);
+  }
+  .cell.l2{background:#d2d0c6;}
+  .cell.l1{background:#e3e2da;}
+  .cell.l0{background:#f2f1ec;color:#a9ada6;}
+  .cell.l3{background:var(--accent);color:#fff;font-weight:650;letter-spacing:.04em;}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12.5px;color:var(--mute);}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;}
+
+  /* ---------- 点图 ---------- */
+  .dotplot{width:100%;height:auto;display:block;}
+  .dotplot text{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+  .dotplot .ax{font-family:var(--mono);font-size:11px;fill:#636a63;}
+  .dotplot .cat{font-size:14.5px;fill:#4e554f;}
+  .dotplot .val{font-family:var(--mono);font-size:14px;font-weight:650;fill:#1d211e;}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;}
+  .stat{padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);}
+  .stat .v{font-size:20px;font-weight:680;letter-spacing:-.01em;}
+  .stat .l{font-size:12.5px;color:var(--mute);}
+
+  /* ---------- 选型映射 ---------- */
+  .pick{display:flex;flex-direction:column;gap:10px;margin-top:20px;}
+  .prow{
+    display:grid;grid-template-columns:minmax(0,1.05fr) 28px minmax(0,.9fr) minmax(0,1.35fr);
+    gap:10px;align-items:center;
+    padding:13px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  }
+  .prow .need{font-size:15px;font-weight:600;}
+  .prow .arw{color:#b9bdb5;text-align:center;}
+  .prow .pick-name{font-size:16px;font-weight:670;color:var(--accent-ink);}
+  .prow .alt{font-size:11.5px;color:var(--mute);font-weight:400;margin-top:2px;}
+  .prow .reason{font-size:13px;color:var(--ink-soft);text-align:left;}
+
+  /* ---------- 模型档案 / 图片轮播 ---------- */
   .dossier-featured{
-    display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);
-    gap:20px 24px;align-items:start;
+    display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.35fr);
+    gap:20px 26px;align-items:start;margin-top:16px;
   }
-  .dossier-featured h3{margin-top:0;}
-  .dossier-text{min-width:0;}
-  .case-featured .case-side{display:flex;flex-direction:column;gap:10px;}
-  .case-note{margin:0;font-size:12.5px;line-height:1.75;color:var(--ink-mute);text-align:left;}
-  .case-media{display:flex;flex-direction:column;gap:14px;min-width:0;}
-
+  .dossier-text h3{margin:0 0 10px;font-size:19px;font-weight:660;line-height:1.45;}
+  .dossier-text ul{margin:0;padding-left:1.2em;font-size:14px;line-height:1.75;color:var(--ink-soft);}
+  .dossier-text li{margin-bottom:8px;}
+  .dossier-text strong{color:var(--ink);font-weight:650;}
+  .case-media{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;min-width:0;}
   .m-carousel{
-    position:relative;width:100%;max-width:340px;aspect-ratio:1/1;
+    position:relative;width:100%;aspect-ratio:1/1;
     border:1px solid var(--line-soft);border-radius:10px;
-    background:#f7f6f1;overflow:hidden;touch-action:pan-y;
+    background:#f7f6f1;overflow:hidden;min-width:0;
   }
   .m-carousel--portrait{aspect-ratio:2/3;}
   .m-carousel-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.22,.61,.36,1);will-change:transform;}
   .m-slide{flex:0 0 100%;height:100%;margin:0;}
-  .m-slide .case-shot{height:100%;margin:0;justify-content:stretch;}
+  .m-slide .case-shot{display:flex;height:100%;margin:0;justify-content:stretch;}
   .m-slide img{display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#f7f6f1;border:0;border-radius:0;}
   .m-carousel-ctrls{
     position:absolute;left:10px;right:10px;bottom:10px;z-index:2;
@@ -287,115 +298,91 @@
     transition:background .2s ease,transform .2s ease;
   }
   .m-dot.on{background:#fff;transform:scale(1.2);}
-
   .m-fixed{margin:0;background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;}
   .m-fixed img{display:block;width:100%;height:auto;background:#f7f6f1;}
   .m-fixed figcaption{
     margin:0;padding:9px 12px;border-top:1px solid var(--line-soft);
-    font-size:12px;line-height:1.65;color:var(--ink-mute);text-align:left;
+    font-size:12px;line-height:1.65;color:var(--mute);text-align:left;
   }
 
-  @media (max-width:920px){
-    .cases{grid-template-columns:repeat(2,minmax(0,1fr));}
-    .dossier-featured{grid-template-columns:1fr;gap:16px;}
-  }
-
+  /* ---------- 表格 / 附录 ---------- */
   .table-wrap{
-    margin:20px 0 26px;
+    margin:16px 0 18px;
     background:var(--surface);
     border:1px solid var(--line);border-radius:10px;
     overflow-x:auto;-webkit-overflow-scrolling:touch;
   }
-  table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.7;min-width:560px;}
-  th,td{padding:10px 14px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top;}
-  th{
-    background:#f8f8f4;
-    font-family:var(--mono);font-size:10.5px;font-weight:600;
-    letter-spacing:.04em;color:var(--ink-mute);
-    border-bottom:1px solid var(--line);white-space:nowrap;
-  }
+  table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.65;min-width:560px;}
+  th,td{padding:9px 13px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top;}
+  th{background:#f8f8f4;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.04em;color:var(--mute);border-bottom:1px solid var(--line);white-space:nowrap;}
   td:first-child{color:var(--ink-soft);}
   tr:last-child td,tr:last-child th{border-bottom:0;}
+  .slide.appendix .slide-inner{max-width:1080px;}
+  .appendix h3{margin:18px 0 8px;font-size:15.5px;font-weight:650;}
+  .appendix p,.appendix li{font-size:13.5px;color:var(--ink-soft);}
+  .appendix a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid rgba(47,111,94,.25);overflow-wrap:anywhere;}
+  .appendix a:hover{border-bottom-color:var(--accent);}
 
-  /* ---------- 页脚 ---------- */
-  .footer{border-top:1px solid var(--line);}
-  .footer-inner{
-    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
-    padding-top:22px;padding-bottom:38px;
-    font-size:11.5px;color:var(--ink-mute);
+  /* ---------- HUD ---------- */
+  .hud{
+    position:fixed;left:0;right:0;bottom:0;z-index:70;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px clamp(18px,4vw,40px);
+    font-family:var(--mono);font-size:11.5px;color:var(--mute);
+    pointer-events:none;flex-wrap:wrap;
   }
-  .footer a{color:var(--ink-mute);text-decoration:none;border-bottom:0;}
-  .footer a:hover{color:var(--accent-ink);}
-
-  /* ---------- 移动端顶栏 ---------- */
-  .mobile-bar{display:none;}
-
-  @media (max-width:920px){
-    .sidebar{display:none;}
-    .page{margin-left:0;}
-    .mobile-bar{
-      display:block;position:sticky;top:0;z-index:60;
-      background:rgba(251,250,247,var(--card-alpha));
-      border-bottom:1px solid rgba(255,255,255,.45);
-      backdrop-filter:blur(14px) saturate(1.3) brightness(var(--card-bright));
-      -webkit-backdrop-filter:blur(14px) saturate(1.3) brightness(var(--card-bright));
-    }
-    .m-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 20px 7px;flex-wrap:wrap;}
-    .m-top .bg-switch{margin-left:auto;}
-    .m-brand{text-decoration:none;color:var(--ink);font-size:14px;font-weight:650;letter-spacing:.01em;}
-    .m-brand .dot{color:var(--accent);}
-    .m-year{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:var(--ink-mute);}
-    .m-nav{display:flex;gap:6px;overflow-x:auto;padding:0 20px 10px;scrollbar-width:none;}
-    .m-nav::-webkit-scrollbar{display:none;}
-    .m-nav a{
-      flex:0 0 auto;font-size:11.5px;color:var(--ink-soft);text-decoration:none;
-      padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);
-    }
-    .m-nav a.active{background:var(--accent);border-color:var(--accent);color:#fff;}
-    .container{padding:0 24px;}
-    .page > .container{padding:6px 24px 10px;margin:16px auto 14px;border-radius:16px;}
-    .footer > .container{margin:0 auto 16px;padding:18px 24px 20px;border-radius:16px;}
-    .hero{padding:50px 0 36px;}
-    .section{padding:42px 0 34px;scroll-margin-top:108px;}
+  .hud > *{pointer-events:auto;}
+  .hud .dots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:60vw;}
+  .hud .dot{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:#d5d7cf;cursor:pointer;}
+  .hud .dot.on{background:var(--accent);transform:scale(1.25);}
+  .hud .btns{display:flex;gap:6px;align-items:center;}
+  .hud button,.hud a{
+    font:inherit;color:var(--ink-soft);background:var(--surface);text-decoration:none;
+    border:1px solid var(--line);border-radius:999px;padding:4px 11px;cursor:pointer;
   }
+  .hud button:hover,.hud a:hover{border-color:var(--accent);color:var(--accent-ink);}
+  .hud .pg{min-width:64px;text-align:center;}
 
-  @media (max-width:640px){
-    body{font-size:15.5px;line-height:1.85;}
-    .container{padding:0 18px;}
-    .page > .container{padding:6px 18px 10px;}
-    .footer > .container{padding:16px 18px 18px;}
-    .m-year{display:none;}
-    .hero{padding:42px 0 32px;}
-    .hero h1{font-size:clamp(25px,7vw,32px);}
-    h3{font-size:16px;}
-    .table-wrap{
-      margin-left:-18px;margin-right:-18px;
-      border-left:0;border-right:0;border-radius:0;
-    }
-    table{min-width:520px;font-size:12.5px;}
-    th,td{padding:9px 12px;}
-    .cases{grid-template-columns:1fr;gap:14px;}
-    .case-shot img{max-height:none;}
+  /* ---------- 响应式 ---------- */
+  @media (max-width:900px){
+    body{font-size:15.5px;}
+    .slide{padding:18px 14px 78px;}
+    .slide-inner{padding:20px 18px;}
+    .cover{grid-template-columns:1fr;}
+    .cover-visual{max-height:34vh;aspect-ratio:16/10;margin:0;}
+    .quad{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .flow,.flow.four{grid-template-columns:1fr;gap:8px;}
+    .arrow{transform:rotate(90deg);height:18px;}
+    .rulers{grid-template-columns:1fr;}
+    .dossier-featured{grid-template-columns:1fr;gap:16px;}
+    .case-media{grid-template-columns:1fr;}
+    .pick .prow{grid-template-columns:1fr;gap:4px;}
+    .prow .arw{display:none;}
+    .heat{grid-template-columns:minmax(96px,1fr) repeat(4,minmax(0,1fr));gap:4px;}
+    .cell{height:32px;font-size:11px;}
+    .heat .dim{font-size:12.5px;}
+    .hud{font-size:10.5px;}
+    .hud .dots{max-width:48vw;}
   }
 
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto;}
+    .deck{scroll-behavior:auto;}
     *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important;}
   }
 
+  /* ---------- 打印 / 无脚本：全部静态可见 ---------- */
   @media print{
-    body{font-size:11pt;line-height:1.7;background:#fff;}
-    .bg,.sidebar,.mobile-bar,.footer{display:none !important;}
-    .page{margin-left:0;}
-    .page > .container{margin:0;background:#fff;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
-    .container{max-width:none;padding:0;}
-    .hero{padding-top:0;}
-    .section{page-break-inside:auto;}
-    h2,h3{page-break-after:avoid;}
-    .table-wrap{overflow:visible;break-inside:avoid;}
+    body{overflow:visible;background:#fff;}
+    .bg,.hud{display:none !important;}
+    .deck{display:block;height:auto;overflow:visible;}
+    .slide{flex:none;width:auto;height:auto;overflow:visible;page-break-after:always;padding:24px;}
+    .slide-inner{background:#fff;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;}
+    .table-wrap{overflow:visible;}
     table{min-width:0;font-size:9.5pt;}
-    a{color:var(--ink);border-bottom:0;}
   }
+  noscript .slide{flex:0 0 100%;}
+  noscript .deck{overflow-x:auto;}
 </style>
 </head>
 <body data-bg="day">
@@ -409,277 +396,546 @@
   <div class="bg-scrim"></div>
 </div>
 
-<!-- ========== 左侧导航 ========== -->
-<aside class="sidebar">
-  <a class="brand" href="index.html">
-    <span class="brand-mark">汪</span>
-    <span class="brand-text">
-      <b>汪子恒</b>
-      <span>AI Agent Log</span>
-    </span>
-  </a>
+<div class="deck" id="deck">
 
-  <div class="nav-title">目录 · Contents</div>
-  <nav class="side-nav" aria-label="本文目录">
-      <a href="#abstract"><span class="nav-date">01</span><span class="nav-label">摘要</span></a>
-      <a href="#s1"><span class="nav-date">02</span><span class="nav-label">画风迁移</span></a>
-      <a href="#s2"><span class="nav-date">03</span><span class="nav-label">评测标准</span></a>
-      <a href="#s3"><span class="nav-date">04</span><span class="nav-label">模型档案</span></a>
-      <a href="#s4"><span class="nav-date">05</span><span class="nav-label">能力对比</span></a>
-      <a href="#s5"><span class="nav-date">06</span><span class="nav-label">选型建议</span></a>
-      <a href="#s6"><span class="nav-date">07</span><span class="nav-label">参考资料</span></a>
-      <a href="#annex"><span class="nav-date">08</span><span class="nav-label">待验证</span></a>
-  </nav>
-
-  <button class="bg-switch" type="button" data-bg-toggle>
-    <span class="ico" aria-hidden="true"></span>
-    <span class="v">晴昼</span>
-  </button>
-
-  <div class="side-foot">
-    <a href="index.html">← 返回首页</a>
-    <span>作业 03</span>
-  </div>
-</aside>
-
-<!-- ========== 移动端顶栏 ========== -->
-<header class="mobile-bar">
-  <div class="m-top">
-    <a class="m-brand" href="index.html">汪子恒 <span class="dot">·</span> 第三次作业</a>
-    <button class="bg-switch" type="button" data-bg-toggle>
-      <span class="ico" aria-hidden="true"></span>
-      <span class="v">晴昼</span>
-    </button>
-    <span class="m-year">2026.11.28</span>
-  </div>
-  <nav class="m-nav" aria-label="本文目录">
-      <a href="index.html">首页</a>
-      <a href="#abstract">摘要</a>
-      <a href="#s1">画风迁移</a>
-      <a href="#s2">评测标准</a>
-      <a href="#s3">模型档案</a>
-      <a href="#s4">能力对比</a>
-      <a href="#s5">选型建议</a>
-      <a href="#s6">参考资料</a>
-      <a href="#annex">待验证</a>
-  </nav>
-</header>
-
-<div class="page">
-  <div class="container">
-
-    <header class="hero" id="top">
-      <div class="eyebrow">作业 03 · 2026.11.28 · 图像模型评测</div>
-      <h1>第三次作业：AI绘画大师</h1>
-            <div class="doc-head">
-      <h2 class="doc-title">图像生成模型综合能力对比分析</h2>
-      <p class="doc-sub">MOSS-Image · Anima · Krea 2 · MiniMax H3-Image</p>
-      <p class="doc-meta">版本 v0.2（初稿）｜日期 2026-11-28｜主基准：Artificial Analysis（AA）图像竞技场 + 专项评测</p>
-      <p class="doc-meta">所用图片均为本地生成</p>
+<!-- ================= 1 封面 ================= -->
+<section class="slide" data-name="封面">
+  <div class="slide-inner cover">
+    <div>
+      <div class="kicker">作业 03 · 2026.11.28 · 图像模型评测</div>
+      <h1 class="title">第三次作业：AI绘画大师</h1>
+      <p class="doc-title">图像生成模型综合能力对比分析</p>
+      <p class="sub">MOSS-Image · Anima · Krea 2 · MiniMax H3-Image</p>
+      <div class="chips">
+        <span class="chip">主基准 <b>Artificial Analysis（AA）图像竞技场 + 专项评测</b></span>
+        <span class="chip">版本 <b>v0.2（初稿）</b></span>
       </div>
-    </header>
-
-    <article>
-      <section class="section" id="abstract">
-      <h2>摘要（Executive Summary）</h2>
-      <p>本报告对四个开源图像生成模型——MOSS-Image、Anima、Krea 2、MiniMax H3-Image——的综合能力做横向对比。需说明：你最初列出的对象实际为 4 个模型（“animal”更正为 Anima 后），本报告全部纳入。</p>
-      <p>权威标准：以独立第三方评测平台 Artificial Analysis（AA）的图像竞技场为主，辅以几项专项评测（组合性、长文本、布局、文字渲染、风格迁移）。</p>
-      <p>核心结论：四个模型各有专长、互为补充，没有“全能第一”。综合能力排序约为 <strong>MiniMax H3-Image &gt; Krea 2 &gt; MOSS-Image ≈ Anima</strong>；但在各自擅长的领域，每个都是第一梯队：</p>
-      <div class="cases"><div class="case"><p class="case-line"><strong>MOSS-Image</strong>海报／信息图／UI／长文字排版 →</p><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Anima</strong>动漫／二次元／插画／角色 →</p><a class="case-shot" href="cases/anima.jpg" target="_blank" rel="noopener"><img src="cases/anima.jpg" alt="Anima 案例：控制室中的二次元少女插画" decoding="async"></a></div><div class="case"><p class="case-line"><strong>Krea 2</strong>美感／风格迁移／创意 →</p><a class="case-shot" href="cases/krea2.jpg" target="_blank" rel="noopener"><img src="cases/krea2.jpg" alt="Krea 2 案例：车内少女与彩虹桥的参考图风格迁移" decoding="async"></a></div><div class="case"><p class="case-line"><strong>MiniMax H3-Image</strong>通用写实／改图／多参考图／速度 →</p><a class="case-shot" href="cases/h3.jpg" target="_blank" rel="noopener"><img src="cases/h3.jpg" alt="MiniMax H3-Image 案例：白发兽耳少女的改图作品" decoding="async"></a></div></div>
-      <p>本稿开篇新增「四模型画风迁移能力」专题分析（见第一节），承接原有评测标准、模型档案、能力对比与选型建议。</p>
-      </section>
-      <section class="section" id="s1">
-      <h2>一、四模型画风迁移能力分析</h2>
-      <p>先厘清概念：画风迁移指“保留内容、改变画风”——给一张内容图，再给一张或多张风格参考图，输出既保住原画面结构、又换上参考画风的结果。它和“文生图里用文字指定画风”不是一回事：后者是风格控制，前者是图→图的画风迁移，属于“改图”能力的一个子集。</p>
-      <p>四个模型在这项能力上差别极大，本质取决于“是否原生支持参考图／图生图”：</p>
-      <ul><li><strong>MiniMax H3-Image（最通用）</strong>原生支持参考图＋改图，最多 16 张参考图，AA 图像编辑榜“可下载模型第一”（Elo 1138）。画风迁移是它“改图”能力里的一个子集：既能换画风，也能换背景、改字、局部编辑，还可融合多张风格参考图。</li><li><strong>Krea 2（专项还原度最强）</strong>风格迁移是招牌能力——AA 风格迁移专项第 2（与 GPT Image 2 仅差 0.14）。主打参考图风格迁移、多图 moodboard 融合、可调滑块，专为“风格／美感优先”的创作设计。</li><li><strong>Anima（非原生，仅限二次元）</strong>“画风稳定”是它文生图的风格控制优势（用标签指定二次元画风），并非图→图画风迁移；无原生参考图／改图能力。</li><li><strong>MOSS-Image（无此能力）</strong>纯文生图，无参考图输入、无图生图；只能用文字描述画风，无法做画风迁移。</li></ul>
-      <div class="table-wrap"><table><tr><th>模型</th><th>图→图</th><th>风格参考图</th><th>画风迁移表现</th><th>定位</th></tr><tr><td>MiniMax H3-Image</td><td>是（改图）</td><td>≤16 张</td><td>AA 编辑 #1，通用最强</td><td>通用</td></tr><tr><td>Krea 2</td><td>是（风格迁移）</td><td>多图 moodboard</td><td>专项 #2（差 0.14）</td><td>风格／美感</td></tr><tr><td>Anima</td><td>否（文生图）</td><td>无</td><td>仅二次元画风（标签控制）</td><td>动漫</td></tr><tr><td>MOSS-Image</td><td>否（文生图）</td><td>无</td><td>无</td><td>排版／文字</td></tr></table></div>
-      <p><strong>值得一提的是，当相同画风的图片足够多时，可以去训练Lora模型再导入其他模型从而实现画风迁移。目前，这种方法效果好，又可以分享到社区中供他人使用，是一种主流方法。</strong></p>
-      <p>结论：具备原生画风迁移的只有 Krea 2 和 H3-Image，二者侧重不同——Krea 2 专项还原度最强（AA 风格迁移 #2），H3-Image 通用性最强（编辑 #1、≤16 参考图，画风迁移只是其改图能力的一个子项）；MOSS-Image 与 Anima 基本不具备原生画风迁移（前者无参考图能力，后者仅限二次元画风的文生图控制）。</p>
-      <p>承接说明：画风迁移只是“风格／改图”能力里的一个子项，不能替代对模型的整体判断。以下按权威标准（AA 盲测 Elo ＋ 专项评测）展开全文对比；画风迁移的“图→图”能力在第四节 4.2 表中体现为“参考图／改图”与“风格控制／风格迁移”两行。</p>
-      <h3>1.1 自己动手：一张内容图 + 一张风格图</h3>
-      <p>把结论落到操作上，一条最小流程五分钟能跑通，单张生成 1–2 分钟。</p>
-      <ol>
-        <li><strong>分清两张图。</strong>内容图决定“画什么”：人物、姿势、构图、背景结构；风格图决定“长什么样”：色调、明暗、笔触。只给一张图让模型自己猜，结果通常不伦不类。</li>
-        <li><strong>选对入口。</strong>要通用改图、多参考图融合，用 H3-Image（≤16 张）；只想“保结构、换画风”，用 Krea 2 的 moodboard，还原度更稳。Anima 与 MOSS-Image 没有参考图入口，这件事上不必试。</li>
-        <li><strong>提示词只写“保留什么、换什么”。</strong>例如：<code>保留人物姿势与画面结构，采用参考图的青绿色调与厚涂笔触</code>。内容图里已有的细节不必再用文字重复。</li>
-        <li><strong>先 1024×1024 验证，再往上放大。</strong>小图就能看出风格是否成立；直接上 2048 又慢又容易糊。</li>
-        <li><strong>效果不对，先换风格图，而不是堆形容词。</strong>参考图的色温、明暗、笔触密度，比提示词更能决定结果。</li>
-      </ol>
-      <p><strong>小提示：</strong>想先看清“色彩迁移”和“扩散重绘”的分界，可以打开 <a href="style-transfer.html">画风迁移实操</a>——纯浏览器本地计算，不上传，拖动强度即可对比。</p>
-      </section>
-      <section class="section" id="s2">
-      <h2>二、评测标准说明（权威标准）</h2>
-      <p>主标准：Artificial Analysis（AA）图像竞技场——全球最权威的独立第三方图像评测。靠海量用户盲测投票给模型打 Elo 分（相对分，非绝对分），分“文生图”和“图像编辑”两个榜单，每周更新。本报告数据截至 2026 年 11 月中旬。</p>
-      <p>补充：AA 只反映“大家更喜欢哪张图”，所以再配合几项专项评测，覆盖组合性、文字渲染、布局、风格迁移、二次元画风等能力。</p>
-      <p>说明：MOSS-Image 与 Anima 还没进 AA 主榜，其数据来自官方／社区专项评测，和 AA 的 Elo 分不能直接换算；多维度评分为主观判断，标注“初稿、待实测验证”。</p>
-      </section>
-      <section class="section" id="s3">
-      <h2>三、模型档案（附对应生成图案例）</h2>
-      <div class="dossier-featured">
-        <div class="dossier-text">
-          <h3>3.1 MOSS-Image（开源，可商用）</h3>
-          <ul><li>主打：海报、信息图、漫画、UI 这类“文字多、要排版”的图，支持中英文长文字，还能用结构化 JSON 精确摆位置。</li><li>强项：长文字渲染得分 96.3（开源新纪录）、版面布局控制领先。</li><li>局限：只能文生图；提示词增强要借助外部大模型。</li></ul>
-        </div>
-        <div class="case-media">
-          <div class="m-carousel" aria-roledescription="carousel" aria-label="MOSS-Image 作品轮播">
-            <div class="m-carousel-track">
-              <figure class="m-slide"><a class="case-shot" href="cases/moss-yinian.jpg" target="_blank" rel="noopener"><img src="cases/moss-yinian.jpg" alt="MOSS-Image 案例《一念成像》：人脸与粒子流水线融合的 AI 图像生成主视觉" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/moss-wanxiang.jpg" target="_blank" rel="noopener"><img src="cases/moss-wanxiang.jpg" alt="MOSS-Image 案例《万相织造》：织布机把照片织成风景的手绘风海报" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></figure>
-            </div>
-            <div class="m-carousel-ctrls">
-              <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
-              <div class="m-dots"></div>
-              <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
-            </div>
-          </div>
-          <figure class="m-fixed">
-            <img src="cases/moss-comfy.png" alt="ComfyUI 中运行 MOSS-Image：左侧布局提示词，右侧生成预览与保存节点" decoding="async">
-            <figcaption>ComfyUI 里跑 MOSS-Image：一段布局提示词 + 一个保存节点，直接出 1024×1024。</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="dossier-featured">
-        <div class="dossier-text">
-          <h3>3.2 Anima</h3>
-          <ul><li>主打：动漫、二次元、插画和角色，支持标签式和自然语言两种写法。</li><li>强项：画风稳定，多人同框、角色区分比 SDXL／Illustrious 系更准；很轻量，6–8GB 显存就能跑、能练微调。</li><li>局限：不适合写实；目前没有正式第三方跑分，以社区口碑为主。</li></ul>
-        </div>
-        <div class="case-media">
-          <div class="m-carousel m-carousel--portrait" aria-roledescription="carousel" aria-label="Anima 作品轮播">
-            <div class="m-carousel-track">
-              <figure class="m-slide"><a class="case-shot" href="cases/anima-1.jpg" target="_blank" rel="noopener"><img src="cases/anima-1.jpg" alt="Anima 案例：紫瞳少女坐在控制室操作台前，二次元插画" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/anima-2.jpg" target="_blank" rel="noopener"><img src="cases/anima-2.jpg" alt="Anima 案例：银发少女立于水面，发间蓝色火焰，奇幻立绘" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/anima-3.jpg" target="_blank" rel="noopener"><img src="cases/anima-3.jpg" alt="Anima 案例：黑发红瞳少女在水池边，背光与彩虹" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/anima-4.jpg" target="_blank" rel="noopener"><img src="cases/anima-4.jpg" alt="Anima 案例：红发戴光环的少女走在街道上，金色逆光" decoding="async"></a></figure>
-            </div>
-            <div class="m-carousel-ctrls">
-              <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
-              <div class="m-dots"></div>
-              <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
-            </div>
-          </div>
-          <figure class="m-fixed">
-            <img src="cases/anima-comfy.png" alt="ComfyUI 中运行 Anima：全家桶总控工作流，右侧预览二次元角色立绘" decoding="async">
-            <figcaption>ComfyUI 里跑 Anima：全家桶总控工作流（正向／负向提示词 + LoRA），直接出二次元角色立绘。</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="dossier-featured">
-        <div class="dossier-text">
-          <h3>3.3 Krea 2</h3>
-          <ul><li>主打：“为美感而生”：参考图风格迁移、多图 moodboard 融合、可调滑块。</li><li>强项：风格还原度在专项评测里排第 2（与 GPT Image 2 仅差 0.14）；约 15 秒出图。</li><li>局限：通用文生图口碑中等偏上（AA 榜约 1035 分），不是排版强项。</li></ul>
-        </div>
-        <div class="case-media">
-          <div class="m-carousel m-carousel--portrait" aria-roledescription="carousel" aria-label="Krea 2 作品轮播">
-            <div class="m-carousel-track">
-              <figure class="m-slide"><a class="case-shot" href="cases/krea-1.jpg" target="_blank" rel="noopener"><img src="cases/krea-1.jpg" alt="Krea 2 案例：车内少女与窗外彩虹桥，脚边一副映着彩虹的墨镜" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/krea-2.jpg" target="_blank" rel="noopener"><img src="cases/krea-2.jpg" alt="Krea 2 案例：蓝发少女特写，金色眼睛与光斑" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/krea-4.jpg" target="_blank" rel="noopener"><img src="cases/krea-4.jpg" alt="Krea 2 案例：黑发红瞳少女在泳池边，水波与彩虹" decoding="async"></a></figure>
-              <figure class="m-slide"><a class="case-shot" href="cases/krea-5.jpg" target="_blank" rel="noopener"><img src="cases/krea-5.jpg" alt="Krea 2 案例：白发猫耳少女站在废墟街道，逆光" decoding="async"></a></figure>
-            </div>
-            <div class="m-carousel-ctrls">
-              <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
-              <div class="m-dots"></div>
-              <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
-            </div>
-          </div>
-          <figure class="m-fixed">
-            <img src="cases/krea-comfy.png" alt="ComfyUI 中运行 Krea 2：krea2_img2img 图生图工作流，右侧预览废墟场景的角色立绘" decoding="async">
-            <figcaption>ComfyUI 里跑 Krea 2：krea2_img2img 图生图工作流（主体提示词 + 画风提示词 + LoRA），直接出 1440×1984。</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="dossier-featured">
-        <div class="dossier-text">
-          <h3>3.4 MiniMax H3-Image</h3>
-          <ul><li>主打：文生图 + 参考图 + 改图三合一，写实和速度都强。</li><li>强项：AA 文生图、图像编辑两个榜都是“可下载模型第一”（文生图 1066、编辑 1138）；10 秒出 4K（4096×4096）；最多 16 张参考图；指令遵循开源领先。</li><li>局限：不擅长长文字排版；单张成本略高。</li></ul>
-        </div>
-        <div class="case-media">
-          <figure class="m-fixed">
-            <img src="cases/h3-comfy.png" alt="ComfyUI 中运行 MiniMax H3-Image：图像编辑工作流（加载图像 + 参考图 + H3 条件）" decoding="async">
-            <figcaption>提示词找不到了，仅示意</figcaption>
-          </figure>
-          <figure class="m-fixed">
-            <img src="cases/h3-girl.jpg" alt="MiniMax H3-Image 案例：白发猫耳少女比耶，绿色上衣与迷彩外套" decoding="async">
-          </figure>
-        </div>
-      </div>
-      </section>
-      <section class="section" id="s4">
-      <h2>四、多维度能力对比</h2>
-      <h3>4.1 关键指标总表</h3>
-      <div class="table-wrap"><table><tr><th>项目</th><th>MOSS-Image</th><th>Anima</th><th>Krea 2</th><th>MiniMax H3-Image</th></tr><tr><td>参数规模</td><td>5B</td><td>约 2B</td><td>约 12–13B</td><td>未公开</td></tr><tr><td>开源</td><td>Apache-2.0（可商用）</td><td>开源</td><td>开源</td><td>开源</td></tr><tr><td>主打</td><td>长文字 / 排版</td><td>动漫 / 插画</td><td>风格 / 美感</td><td>通用 / 写实 / 改图</td></tr><tr><td>参考图 / 改图</td><td>无</td><td>无</td><td>风格参考</td><td>有（≤16 图）</td></tr><tr><td>权威跑分</td><td>长文字 96.3</td><td>无正式跑分</td><td>AA 约 1035</td><td>AA 文生图 1066 / 编辑 1138</td></tr><tr><td>速度 / 配置</td><td>—</td><td>很低（6–8GB）</td><td>约 15 秒</td><td>10 秒 4K</td></tr></table></div>
-      <h3>4.2 能力维度评分表（主观，初稿）</h3>
-      <p>评分说明：★★★ 顶尖 ｜ ★★☆ 良好 ｜ ★☆☆ 一般 ｜ ☆☆☆ 弱 ｜ — 不适用</p>
-      <div class="table-wrap"><table><tr><th>能力维度</th><th>MOSS-Image</th><th>Anima</th><th>Krea 2</th><th>MiniMax H3-Image</th></tr><tr><td>文生图整体质量</td><td>★★☆ 未进 AA 主榜</td><td>★★☆ 垂直强</td><td>★★☆ AA≈1035</td><td>★★★ AA 1066</td></tr><tr><td>指令遵循（听话程度）</td><td>★★☆</td><td>★★☆（相对 SDXL 高）</td><td>★★☆</td><td>★★★（开源领先）</td></tr><tr><td>文字渲染（中英文）</td><td>★★★ 长文字最强</td><td>★☆☆（少量字母）</td><td>★☆☆</td><td>★★☆</td></tr><tr><td>布局 / 构图控制</td><td>★★★（结构化排版）</td><td>★★☆</td><td>★★☆</td><td>★★☆</td></tr><tr><td>风格控制 / 风格迁移</td><td>★☆☆</td><td>★★☆（画风稳定）</td><td>★★★（迁移 #2）</td><td>★★☆</td></tr><tr><td>参考图 / 改图</td><td>☆☆☆（无）</td><td>☆☆☆（无）</td><td>★★☆（风格参考）</td><td>★★★（16 图 + 改图）</td></tr><tr><td>写实感</td><td>★☆☆</td><td>☆☆☆（不擅长）</td><td>★★☆</td><td>★★★</td></tr><tr><td>动漫 / 插画</td><td>★★☆</td><td>★★★</td><td>★★☆</td><td>★★☆</td></tr><tr><td>速度 / 效率</td><td>★★☆</td><td>★★★（低显存）</td><td>★★☆（约 15s）</td><td>★★★（10s 4K）</td></tr><tr><td>多语言提示</td><td>★★★（中英长文字）</td><td>★★☆（标签 + 自然语言）</td><td>★★☆</td><td>★★☆</td></tr></table></div>
-      <h3>4.3 分维度解读</h3>
-      <ul><li>文生图质量：以 AA 用户偏好为准，H3-Image 是唯一进入并登顶“可下载模型”榜首的（文生图 1066）；Krea 2 约 1035 居中上；MOSS-Image 与 Anima 未进主榜，要看各自的专项评测。</li><li>文字与布局：MOSS-Image 在中英文长文字（96.3）与结构化排版上明显领先，是“信息密集排版”的绝对强项。</li><li>风格与美感：Krea 2 的风格迁移还原度最强（专项第 2），适合参考图驱动、美感优先的创作；Anima 则提供二次元画风的稳定复现。</li><li>改图与多参考图：只有 H3-Image 原生支持改图和最多 16 张参考图融合；其余三个都没原生改图能力（Krea 2 仅风格参考）。</li><li>效率：H3-Image 10 秒出 4K、Anima 低显存本地跑，是两条不同的“快”路径；Krea 2 约 15 秒居中。</li></ul>
-      </section>
-      <section class="section" id="s5">
-      <h2>五、选型建议（按场景）</h2>
-      <div class="table-wrap"><table><tr><th>你的需求</th><th>首选</th><th>理由</th><th>备选</th></tr><tr><td>海报／信息图／UI／长文字</td><td>MOSS-Image</td><td>长文字 + 结构化排版，开源可商用</td><td>H3-Image（改图微调）</td></tr><tr><td>二次元／插画／角色</td><td>Anima</td><td>画风稳、低显存、微调生态</td><td>Krea 2</td></tr><tr><td>风格迁移／美感创作</td><td>Krea 2</td><td>风格还原度 #2，moodboard 多图融合</td><td>H3-Image</td></tr><tr><td>写实／改图／多参考图／速度</td><td>MiniMax H3-Image</td><td>AA 双榜可下载模型 #1，10s 4K，≤16 图</td><td>—</td></tr></table></div>
-      </section>
-      <section class="section" id="s6">
-      <h2>六、数据来源与参考资料</h2>
-      <p>[1] Artificial Analysis 文生图（开放权重）榜：<a href="https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights" target="_blank" rel="noopener">https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights</a></p>
-      <p>[2] Artificial Analysis 图像编辑（开放权重）榜：<a href="https://artificialanalysis.ai/ko/image/leaderboard/editing/open-weights" target="_blank" rel="noopener">https://artificialanalysis.ai/ko/image/leaderboard/editing/open-weights</a></p>
-      <p>[3] Artificial Analysis Krea 2 Large 模型页：<a href="https://artificialanalysis.ai/image/models/krea-2-large" target="_blank" rel="noopener">https://artificialanalysis.ai/image/models/krea-2-large</a></p>
-      <p>[4] OrcaRouter《MiniMax-H3-Image 成为两大开放权重榜首》解读：<a href="https://www.orcarouter.ai/zh-CN/blog/minimax-h3-image-open-weights-number-one" target="_blank" rel="noopener">https://www.orcarouter.ai/zh-CN/blog/minimax-h3-image-open-weights-number-one</a></p>
-      <p>[5] MOSS-Image 项目页：<a href="https://openmoss.ai/MOSS-Image/" target="_blank" rel="noopener">https://openmoss.ai/MOSS-Image/</a> ｜ 代码：<a href="https://github.com/OpenMOSS/MOSS-Image" target="_blank" rel="noopener">https://github.com/OpenMOSS/MOSS-Image</a></p>
-      <p>[6] 澎湃新闻《MiniMax H3-Image 开源，10 秒内生成 4K 图像》：<a href="https://baijiahao.baidu.com/s?id=1881544476888609529" target="_blank" rel="noopener">https://baijiahao.baidu.com/s?id=1881544476888609529</a></p>
-      <p>[7] Krea 2 官方页：<a href="https://www.krea.ai/krea-2" target="_blank" rel="noopener">https://www.krea.ai/krea-2</a> ｜ 风格迁移评测：<a href="https://www.krea.ai/blog/krea-2-style-transfer-benchmark" target="_blank" rel="noopener">https://www.krea.ai/blog/krea-2-style-transfer-benchmark</a></p>
-      <p>[8] Anima 模型页（Hugging Face）：<a href="https://huggingface.co/circlestone-labs/Anima" target="_blank" rel="noopener">https://huggingface.co/circlestone-labs/Anima</a></p>
-      <p>[9] 36 氪《10 秒直出 4K 图，MiniMax 这个开源图像模型有点东西》：<a href="https://m.36kr.com/p/4065447413306505" target="_blank" rel="noopener">https://m.36kr.com/p/4065447413306505</a></p>
-      </section>
-      <section class="section" id="annex">
-      <h2>附：待补充 / 待验证事项</h2>
-      <ul><li>Anima 没有正式第三方跑分，建议用统一提示词集（写实／动漫／多人／文字）自测一轮，再纳入横向结论。</li><li>MOSS-Image 是否进 AA 主榜需持续跟踪；它的长文字／布局／偏好得分与 AA 的 Elo 分不能直接换算。</li><li>AA 榜单每周更新，本报告数据截至 2026-11 中旬；定稿前请核对最新分数、名次与区间。</li><li>各模型的微调（LoRA）生态成熟度需进一步调研补充。</li></ul>
-      </section>
-    </article>
-
-  </div>
-
-  <footer class="footer">
-    <div class="container footer-inner">
-      <span>作业存档 · 图像生成模型综合能力对比分析 · 2026.11.28</span>
-      <span><a href="index.html">← 返回首页</a> &nbsp;·&nbsp; <a href="#top">回到顶部 ↑</a></span>
+      <p class="names">汪子恒 · 所用图片均为本地生成</p>
+      <p class="hint">← → 方向键 / 触摸左右滑动 / 底部圆点切换</p>
     </div>
-  </footer>
+    <div class="cover-visual">
+      <img src="cases/moss-yinian.jpg" alt="MOSS-Image 生成的主视觉：人脸与粒子流水线融合" decoding="async">
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2 摘要与定位 ================= -->
+<section class="slide" data-name="摘要与定位">
+  <div class="slide-inner">
+    <div class="kicker">01 · 摘要与定位</div>
+    <h2 class="title">没有全能第一，只有按场景选型</h2>
+    <div class="quad">
+      <div class="qcard">
+        <div class="ph"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报" decoding="async"></div>
+        <div class="meta"><div class="m">MOSS-Image</div><div class="k">海报 · 信息图 · UI · 长文字排版</div></div>
+      </div>
+      <div class="qcard">
+        <div class="ph"><img src="cases/anima.jpg" alt="Anima 案例：控制室中的二次元少女插画" decoding="async"></div>
+        <div class="meta"><div class="m">Anima</div><div class="k">动漫 · 二次元 · 插画 · 角色</div></div>
+      </div>
+      <div class="qcard">
+        <div class="ph"><img src="cases/krea2.jpg" alt="Krea 2 案例：车内少女与彩虹桥的参考图风格迁移" decoding="async"></div>
+        <div class="meta"><div class="m">Krea 2</div><div class="k">美感 · 风格迁移 · 创意</div></div>
+      </div>
+      <div class="qcard">
+        <div class="ph"><img src="cases/h3.jpg" alt="MiniMax H3-Image 案例：白发兽耳少女的改图作品" decoding="async"></div>
+        <div class="meta"><div class="m">MiniMax H3-Image</div><div class="k">通用 · 写实 · 改图 · 多参考图</div></div>
+      </div>
+    </div>
+    <p class="so-what">综合排序：MiniMax H3-Image &gt; Krea 2 &gt; MOSS-Image ≈ Anima —— 但在各自擅长的领域，每个都是第一梯队。</p>
+    <p class="note-line">说明：最初清单中的“animal”已更正为 <b>Anima</b>，本报告纳入全部四个模型。全文以 AA 盲测 Elo 为主、专项评测为辅；开篇新增「四模型画风迁移能力」专题（见下页）。</p>
+  </div>
+</section>
+
+<!-- ================= 3 画风迁移 ================= -->
+<section class="slide" data-name="画风迁移">
+  <div class="slide-inner">
+    <div class="kicker">02 · 画风迁移能力</div>
+    <h2 class="title">只有 H3 和 Krea 能真正“图 → 图”</h2>
+    <div class="flow">
+      <div class="node">
+        <div class="n">INPUT</div><div class="t">内容图</div>
+        <div class="d">决定“画什么”：人物、姿势、构图、背景结构</div>
+      </div>
+      <div class="arrow">+</div>
+      <div class="node">
+        <div class="n">INPUT</div><div class="t">风格参考图</div>
+        <div class="d">决定“长什么样”：色调、明暗、笔触</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="node hot">
+        <div class="n">OUTPUT</div><div class="t">新图</div>
+        <div class="d">保留内容、换上参考画风</div>
+      </div>
+    </div>
+    <div class="figure">
+      <table class="matrix" aria-label="四模型画风迁移能力对比">
+        <thead><tr>
+          <th>模型</th><th>图 → 图</th><th>风格参考图</th><th>画风迁移表现</th><th>定位</th>
+        </tr></thead>
+        <tbody>
+          <tr class="hot">
+            <td><span class="name">MiniMax H3-Image</span></td>
+            <td class="yes">是（改图）</td><td>≤16 张</td><td>AA 编辑 #1，通用最强</td><td>通用</td>
+          </tr>
+          <tr class="hot">
+            <td><span class="name">Krea 2</span></td>
+            <td class="yes">是（风格迁移）</td><td>多图 moodboard</td><td>专项 #2（差 0.14）</td><td>风格／美感</td>
+          </tr>
+          <tr class="dim">
+            <td><span class="name">Anima</span></td>
+            <td class="no">否（文生图）</td><td class="no">无</td><td>仅二次元画风（标签控制）</td><td>动漫</td>
+          </tr>
+          <tr class="dim">
+            <td><span class="name">MOSS-Image</span></td>
+            <td class="no">否（文生图）</td><td class="no">无</td><td class="no">无</td><td>排版／文字</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note-line"><b>LoRA 路径：</b>值得一提的是，当相同画风的图片足够多时，可以去训练 LoRA 模型再导入其他模型从而实现画风迁移。目前，这种方法效果好，又可以分享到社区中供他人使用，是一种主流方法。</p>
+    </div>
+    <p class="so-what">原生画风迁移只有两家：Krea 2 专项还原度最强（#2，差 0.14）；H3-Image 通用最强（AA 编辑 #1，≤16 张参考图）。</p>
+  </div>
+</section>
+
+<!-- ================= 4 自己动手 ================= -->
+<section class="slide" data-name="画风迁移实操五步">
+  <div class="slide-inner">
+    <div class="kicker">02 · 画风迁移 · 自己动手（1.1）</div>
+    <h2 class="title">一张内容图 + 一张风格图，5 步跑通</h2>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div><b>分清两张图</b><p>内容图决定“画什么”：人物、姿势、构图、背景结构；风格图决定“长什么样”：色调、明暗、笔触。只给一张图让模型自己猜，结果通常不伦不类。</p></div></div>
+      <div class="step"><span class="n">02</span><div><b>选对入口</b><p>要通用改图、多参考图融合，用 H3-Image（≤16 张）；只想“保结构、换画风”，用 Krea 2 的 moodboard，还原度更稳。Anima 与 MOSS-Image 没有参考图入口，这件事上不必试。</p></div></div>
+      <div class="step"><span class="n">03</span><div><b>提示词只写“保留什么、换什么”</b><p>例如：<code>保留人物姿势与画面结构，采用参考图的青绿色调与厚涂笔触</code>。内容图里已有的细节不必再用文字重复。</p></div></div>
+      <div class="step"><span class="n">04</span><div><b>先 1024×1024 验证，再往上放大</b><p>小图就能看出风格是否成立；直接上 2048 又慢又容易糊。</p></div></div>
+      <div class="step"><span class="n">05</span><div><b>效果不对，先换风格图，而不是堆形容词</b><p>参考图的色温、明暗、笔触密度，比提示词更能决定结果。</p></div></div>
+    </div>
+    <p class="so-what">结论：MOSS-Image 与 Anima 基本不具备原生画风迁移（前者无参考图能力，后者仅限二次元画风的文生图控制）；可走 LoRA 路径补足。</p>
+    <p class="note-line"><b>小提示：</b>想先看清“色彩迁移”和“扩散重绘”的分界，可打开 <a href="style-transfer.html">画风迁移实操</a>——纯浏览器本地计算，不上传，拖动强度即可对比。一条最小流程五分钟能跑通，单张生成 1–2 分钟。</p>
+  </div>
+</section>
+
+<!-- ================= 5 评测标准 ================= -->
+<section class="slide" data-name="评测标准">
+  <div class="slide-inner">
+    <div class="kicker">03 · 评测标准（权威标准）</div>
+    <h2 class="title">两把尺子：盲测偏好 + 专项能力</h2>
+    <div class="flow four">
+      <div class="node">
+        <div class="n">IN</div><div class="t">输入</div>
+        <div class="d">文字提示词<br>＋ 参考图（部分模型）</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="node">
+        <div class="n">MODEL</div><div class="t">四个开源权重</div>
+        <div class="d">2B – 13B<br>本地 ComfyUI 可跑</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="node">
+        <div class="n">OUT</div><div class="t">输出图像</div>
+        <div class="d">1024² 至 4096²</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="node hot">
+        <div class="n">EVAL</div><div class="t">评测</div>
+        <div class="d">盲测 Elo ＋ 专项跑分</div>
+      </div>
+    </div>
+    <div class="rulers">
+      <div class="ruler">
+        <div class="t">尺子 ① Artificial Analysis（AA）图像竞技场</div>
+        <div class="d">全球独立第三方图像评测：靠海量用户盲测投票给模型打 Elo 分（相对分，非绝对分），分「文生图」「图像编辑」两个榜单，每周更新。本报告数据截至 2026 年 11 月中旬。</div>
+      </div>
+      <div class="ruler">
+        <div class="t">尺子 ② 专项评测</div>
+        <div class="d">覆盖组合性、文字渲染、布局、风格迁移、二次元画风等能力。</div>
+      </div>
+    </div>
+    <p class="note-line"><b>说明：</b>MOSS-Image 与 Anima 还没进 AA 主榜，其数据来自官方／社区专项评测，和 AA 的 Elo 分不能直接换算；多维度评分为主观判断，标注“初稿、待实测验证”。</p>
+  </div>
+</section>
+
+<!-- ================= 6 模型档案：MOSS ================= -->
+<section class="slide" data-name="模型档案 MOSS-Image">
+  <div class="slide-inner">
+    <div class="kicker">04 · 模型档案 · 3.1</div>
+    <div class="dossier-featured">
+      <div class="dossier-text">
+        <h3>3.1 MOSS-Image（开源，可商用）</h3>
+        <ul>
+          <li>主打：海报、信息图、漫画、UI 这类“文字多、要排版”的图，支持中英文长文字，还能用结构化 JSON 精确摆位置。</li>
+          <li>强项：长文字渲染得分 96.3（开源新纪录）、版面布局控制领先。</li>
+          <li>局限：只能文生图；提示词增强要借助外部大模型。</li>
+        </ul>
+      </div>
+      <div class="case-media">
+        <div class="m-carousel" aria-roledescription="carousel" aria-label="MOSS-Image 作品轮播">
+          <div class="m-carousel-track">
+            <figure class="m-slide"><a class="case-shot" href="cases/moss-yinian.jpg" target="_blank" rel="noopener"><img src="cases/moss-yinian.jpg" alt="MOSS-Image 案例《一念成像》：人脸与粒子流水线融合的 AI 图像生成主视觉" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/moss-wanxiang.jpg" target="_blank" rel="noopener"><img src="cases/moss-wanxiang.jpg" alt="MOSS-Image 案例《万相织造》：织布机把照片织成风景的手绘风海报" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/moss.jpg" target="_blank" rel="noopener"><img src="cases/moss.jpg" alt="MOSS-Image 案例：手工纸展览《纸的温度》海报，中文美术字、多栏正文与数据侧栏" decoding="async"></a></figure>
+          </div>
+          <div class="m-carousel-ctrls">
+            <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
+            <div class="m-dots"></div>
+            <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
+          </div>
+        </div>
+        <figure class="m-fixed">
+          <img src="cases/moss-comfy.png" alt="ComfyUI 中运行 MOSS-Image：左侧布局提示词，右侧生成预览与保存节点" decoding="async">
+          <figcaption>ComfyUI 里跑 MOSS-Image：一段布局提示词 + 一个保存节点，直接出 1024×1024。</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 7 模型档案：Anima ================= -->
+<section class="slide" data-name="模型档案 Anima">
+  <div class="slide-inner">
+    <div class="kicker">04 · 模型档案 · 3.2</div>
+    <div class="dossier-featured">
+      <div class="dossier-text">
+        <h3>3.2 Anima</h3>
+        <ul>
+          <li>主打：动漫、二次元、插画和角色，支持标签式和自然语言两种写法。</li>
+          <li>强项：画风稳定，多人同框、角色区分比 SDXL／Illustrious 系更准；很轻量，6–8GB 显存就能跑、能练微调。</li>
+          <li>局限：不适合写实；目前没有正式第三方跑分，以社区口碑为主。</li>
+        </ul>
+      </div>
+      <div class="case-media">
+        <div class="m-carousel m-carousel--portrait" aria-roledescription="carousel" aria-label="Anima 作品轮播">
+          <div class="m-carousel-track">
+            <figure class="m-slide"><a class="case-shot" href="cases/anima-1.jpg" target="_blank" rel="noopener"><img src="cases/anima-1.jpg" alt="Anima 案例：紫瞳少女坐在控制室操作台前，二次元插画" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/anima-2.jpg" target="_blank" rel="noopener"><img src="cases/anima-2.jpg" alt="Anima 案例：银发少女立于水面，发间蓝色火焰，奇幻立绘" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/anima-3.jpg" target="_blank" rel="noopener"><img src="cases/anima-3.jpg" alt="Anima 案例：黑发红瞳少女在水池边，背光与彩虹" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/anima-4.jpg" target="_blank" rel="noopener"><img src="cases/anima-4.jpg" alt="Anima 案例：红发戴光环的少女走在街道上，金色逆光" decoding="async"></a></figure>
+          </div>
+          <div class="m-carousel-ctrls">
+            <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
+            <div class="m-dots"></div>
+            <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
+          </div>
+        </div>
+        <figure class="m-fixed">
+          <img src="cases/anima-comfy.png" alt="ComfyUI 中运行 Anima：全家桶总控工作流，右侧预览二次元角色立绘" decoding="async">
+          <figcaption>ComfyUI 里跑 Anima：全家桶总控工作流（正向／负向提示词 + LoRA），直接出二次元角色立绘。</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 8 模型档案：Krea 2 ================= -->
+<section class="slide" data-name="模型档案 Krea 2">
+  <div class="slide-inner">
+    <div class="kicker">04 · 模型档案 · 3.3</div>
+    <div class="dossier-featured">
+      <div class="dossier-text">
+        <h3>3.3 Krea 2</h3>
+        <ul>
+          <li>主打：“为美感而生”：参考图风格迁移、多图 moodboard 融合、可调滑块。</li>
+          <li>强项：风格还原度在专项评测里排第 2（与 GPT Image 2 仅差 0.14）；约 15 秒出图。</li>
+          <li>局限：通用文生图口碑中等偏上（AA 榜约 1035 分），不是排版强项。</li>
+        </ul>
+      </div>
+      <div class="case-media">
+        <div class="m-carousel m-carousel--portrait" aria-roledescription="carousel" aria-label="Krea 2 作品轮播">
+          <div class="m-carousel-track">
+            <figure class="m-slide"><a class="case-shot" href="cases/krea-1.jpg" target="_blank" rel="noopener"><img src="cases/krea-1.jpg" alt="Krea 2 案例：车内少女与窗外彩虹桥，脚边一副映着彩虹的墨镜" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/krea-2.jpg" target="_blank" rel="noopener"><img src="cases/krea-2.jpg" alt="Krea 2 案例：蓝发少女特写，金色眼睛与光斑" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/krea-4.jpg" target="_blank" rel="noopener"><img src="cases/krea-4.jpg" alt="Krea 2 案例：黑发红瞳少女在泳池边，水波与彩虹" decoding="async"></a></figure>
+            <figure class="m-slide"><a class="case-shot" href="cases/krea-5.jpg" target="_blank" rel="noopener"><img src="cases/krea-5.jpg" alt="Krea 2 案例：白发猫耳少女站在废墟街道，逆光" decoding="async"></a></figure>
+          </div>
+          <div class="m-carousel-ctrls">
+            <button class="m-arrow" type="button" data-dir="-1" aria-label="上一张">‹</button>
+            <div class="m-dots"></div>
+            <button class="m-arrow" type="button" data-dir="1" aria-label="下一张">›</button>
+          </div>
+        </div>
+        <figure class="m-fixed">
+          <img src="cases/krea-comfy.png" alt="ComfyUI 中运行 Krea 2：krea2_img2img 图生图工作流，右侧预览废墟场景的角色立绘" decoding="async">
+          <figcaption>ComfyUI 里跑 Krea 2：krea2_img2img 图生图工作流（主体提示词 + 画风提示词 + LoRA），直接出 1440×1984。</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 9 模型档案：H3 ================= -->
+<section class="slide" data-name="模型档案 MiniMax H3-Image">
+  <div class="slide-inner">
+    <div class="kicker">04 · 模型档案 · 3.4</div>
+    <div class="dossier-featured">
+      <div class="dossier-text">
+        <h3>3.4 MiniMax H3-Image</h3>
+        <ul>
+          <li>主打：文生图 + 参考图 + 改图三合一，写实和速度都强。</li>
+          <li>强项：AA 文生图、图像编辑两个榜都是“可下载模型第一”（文生图 1066、编辑 1138）；10 秒出 4K（4096×4096）；最多 16 张参考图；指令遵循开源领先。</li>
+          <li>局限：不擅长长文字排版；单张成本略高。</li>
+        </ul>
+      </div>
+      <div class="case-media">
+        <figure class="m-fixed">
+          <img src="cases/h3-comfy.png" alt="ComfyUI 中运行 MiniMax H3-Image：图像编辑工作流（加载图像 + 参考图 + H3 条件）" decoding="async">
+          <figcaption>提示词找不到了，仅示意</figcaption>
+        </figure>
+        <figure class="m-fixed">
+          <img src="cases/h3-girl.jpg" alt="MiniMax H3-Image 案例：白发猫耳少女比耶，绿色上衣与迷彩外套" decoding="async">
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 10 4.1 关键指标总表 ================= -->
+<section class="slide" data-name="关键指标总表">
+  <div class="slide-inner">
+    <div class="kicker">05 · 多维度能力对比</div>
+    <h2 class="title">4.1 关键指标总表</h2>
+    <div class="table-wrap"><table>
+      <tr><th>项目</th><th>MOSS-Image</th><th>Anima</th><th>Krea 2</th><th>MiniMax H3-Image</th></tr>
+      <tr><td>参数规模</td><td>5B</td><td>约 2B</td><td>约 12–13B</td><td>未公开</td></tr>
+      <tr><td>开源</td><td>Apache-2.0（可商用）</td><td>开源</td><td>开源</td><td>开源</td></tr>
+      <tr><td>主打</td><td>长文字 / 排版</td><td>动漫 / 插画</td><td>风格 / 美感</td><td>通用 / 写实 / 改图</td></tr>
+      <tr><td>参考图 / 改图</td><td>无</td><td>无</td><td>风格参考</td><td>有（≤16 图）</td></tr>
+      <tr><td>权威跑分</td><td>长文字 96.3</td><td>无正式跑分</td><td>AA 约 1035</td><td>AA 文生图 1066 / 编辑 1138</td></tr>
+      <tr><td>速度 / 配置</td><td>—</td><td>很低（6–8GB）</td><td>约 15 秒</td><td>10 秒 4K</td></tr>
+    </table></div>
+    <p class="note-line">评分说明：★★★ 顶尖 ｜ ★★☆ 良好 ｜ ★☆☆ 一般 ｜ ☆☆☆ 弱 ｜ — 不适用（详见下页热力图）</p>
+  </div>
+</section>
+
+<!-- ================= 11 4.2 热力图 + 4.3 要点 ================= -->
+<section class="slide" data-name="能力热力图">
+  <div class="slide-inner">
+    <div class="kicker">05 · 多维度能力对比</div>
+    <h2 class="title">4.2 能力维度评分（主观，初稿）</h2>
+    <div class="heat" role="table" aria-label="四模型十维度能力评分热力图">
+      <div class="h l">能力维度</div>
+      <div class="h">MOSS</div><div class="h">Anima</div><div class="h">Krea 2</div><div class="h">H3</div>
+
+      <div class="dim">文生图整体质量</div>
+      <div class="cell l2">★★☆</div><div class="cell l2">★★☆</div><div class="cell l2">★★☆</div><div class="cell l3">★★★</div>
+
+      <div class="dim">指令遵循</div>
+      <div class="cell l2">★★☆</div><div class="cell l2">★★☆</div><div class="cell l2">★★☆</div><div class="cell l3">★★★</div>
+
+      <div class="dim">文字渲染</div>
+      <div class="cell l3">★★★</div><div class="cell l1">★☆☆</div><div class="cell l1">★☆☆</div><div class="cell l2">★★☆</div>
+
+      <div class="dim">布局 / 构图控制</div>
+      <div class="cell l3">★★★</div><div class="cell l2">★★☆</div><div class="cell l2">★★☆</div><div class="cell l2">★★☆</div>
+
+      <div class="dim">风格控制 / 迁移</div>
+      <div class="cell l1">★☆☆</div><div class="cell l2">★★☆</div><div class="cell l3">★★★</div><div class="cell l2">★★☆</div>
+
+      <div class="dim">参考图 / 改图</div>
+      <div class="cell l0">☆☆☆</div><div class="cell l0">☆☆☆</div><div class="cell l2">★★☆</div><div class="cell l3">★★★</div>
+
+      <div class="dim">写实感</div>
+      <div class="cell l1">★☆☆</div><div class="cell l0">☆☆☆</div><div class="cell l2">★★☆</div><div class="cell l3">★★★</div>
+
+      <div class="dim">动漫 / 插画</div>
+      <div class="cell l2">★★☆</div><div class="cell l3">★★★</div><div class="cell l2">★★☆</div><div class="cell l2">★★☆</div>
+
+      <div class="dim">速度 / 效率</div>
+      <div class="cell l2">★★☆</div><div class="cell l3">★★★</div><div class="cell l2">★★☆</div><div class="cell l3">★★★</div>
+
+      <div class="dim">多语言提示</div>
+      <div class="cell l3">★★★</div><div class="cell l2">★★☆</div><div class="cell l2">★★☆</div><div class="cell l2">★★☆</div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>顶尖 ★★★</span>
+      <span><i style="background:#d2d0c6"></i>良好 ★★☆</span>
+      <span><i style="background:#e3e2da"></i>一般 ★☆☆</span>
+      <span><i style="background:#f2f1ec;box-shadow:inset 0 0 0 1px #dedcd3"></i>弱 ☆☆☆</span>
+      <span>主观评分 · 初稿 · 待实测验证</span>
+    </div>
+    <p class="so-what">每个模型都有顶尖的一格，也都有明显短板 —— H3 占 5 格，MOSS 3 格，Anima 2 格，Krea 1 格。</p>
+    <p class="note-line"><b>4.3 分维度要点：</b>文生图：H3 登顶可下载模型（1066），Krea 2 约 1035；文字与布局：MOSS 长文字 96.3 领先；风格与美感：Krea 2 专项 #2，Anima 二次元稳定；改图与多参考图：仅 H3 原生支持（≤16 图）；效率：H3 10 秒 4K、Anima 6–8GB 低显存、Krea 2 约 15 秒。</p>
+  </div>
+</section>
+
+<!-- ================= 12 跑分与效率图 ================= -->
+<section class="slide" data-name="AA 跑分与效率">
+  <div class="slide-inner">
+    <div class="kicker">05 · 跑分与效率</div>
+    <h2 class="title">H3 双榜第一，Anima 最省显存</h2>
+    <div class="figure">
+      <svg class="dotplot" viewBox="0 0 680 262" role="img" aria-label="AA 开放权重榜 Elo 点图：H3 图像编辑 1138、H3 文生图 1066、Krea 2 约 1035">
+        <g>
+          <line x1="150" y1="212" x2="650" y2="212" stroke="#d5d7cf" stroke-width="1"/>
+          <line x1="150" y1="208" x2="150" y2="216" stroke="#d5d7cf"/>
+          <text class="ax" x="150" y="232" text-anchor="middle">1000</text>
+          <line x1="316.7" y1="208" x2="316.7" y2="216" stroke="#d5d7cf"/>
+          <text class="ax" x="316.7" y="232" text-anchor="middle">1050</text>
+          <line x1="483.3" y1="208" x2="483.3" y2="216" stroke="#d5d7cf"/>
+          <text class="ax" x="483.3" y="232" text-anchor="middle">1100</text>
+          <line x1="650" y1="208" x2="650" y2="216" stroke="#d5d7cf"/>
+          <text class="ax" x="650" y="232" text-anchor="middle">1150</text>
+          <text class="ax" x="150" y="252">AA 开放权重榜 Elo（相对分，越高越受偏好）· 2026.11 中旬</text>
+        </g>
+        <text class="cat" x="136" y="176" text-anchor="end">Krea 2 · 文生图</text>
+        <line x1="150" y1="171" x2="266.7" y2="171" stroke="#d5d7cf" stroke-width="2"/>
+        <circle cx="266.7" cy="171" r="6" fill="#9aa19a"/>
+        <text class="val" x="280" y="176">≈1035</text>
+
+        <text class="cat" x="136" y="126" text-anchor="end">H3 · 文生图</text>
+        <line x1="150" y1="121" x2="370" y2="121" stroke="#d5d7cf" stroke-width="2"/>
+        <circle cx="370" cy="121" r="6" fill="#9aa19a"/>
+        <text class="val" x="384" y="126">1066</text>
+
+        <text class="cat" x="136" y="76" text-anchor="end" style="fill:#1f4e40;font-weight:650">H3 · 图像编辑</text>
+        <line x1="150" y1="71" x2="610" y2="71" stroke="#c2410c" stroke-width="2"/>
+        <circle cx="610" cy="71" r="9" fill="#c2410c"/>
+        <text class="val" x="650" y="48" text-anchor="end" style="fill:#c2410c">1138 · 可下载模型 #1</text>
+      </svg>
+      <p class="figcap">MOSS-Image 与 Anima 尚未进入 AA 主榜，其数据来自官方／社区专项评测，与 Elo 不可直接换算。</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v">10 秒 · 4K</div><div class="l">H3 出图速度（4096×4096）</div></div>
+      <div class="stat"><div class="v">6–8 GB</div><div class="l">Anima 显存即可本地跑</div></div>
+      <div class="stat"><div class="v">96.3</div><div class="l">MOSS 长文字渲染（开源纪录）</div></div>
+      <div class="stat"><div class="v">约 15 秒</div><div class="l">Krea 2 单张出图</div></div>
+    </div>
+    <p class="so-what">两种不同的“快”：H3 快在出图，Anima 快在门槛 —— 偏好分高不等于门槛低。</p>
+  </div>
+</section>
+
+<!-- ================= 13 选型建议 ================= -->
+<section class="slide" data-name="选型建议">
+  <div class="slide-inner">
+    <div class="kicker">06 · 选型建议</div>
+    <h2 class="title">按场景选，不按总分选</h2>
+    <div class="pick">
+      <div class="prow">
+        <div class="need">海报／信息图／UI／长文字</div>
+        <div class="arw">→</div>
+        <div><div class="pick-name">MOSS-Image</div><div class="alt">备选：H3-Image（改图微调）</div></div>
+        <div class="reason">长文字 + 结构化排版，开源可商用</div>
+      </div>
+      <div class="prow">
+        <div class="need">二次元／插画／角色</div>
+        <div class="arw">→</div>
+        <div><div class="pick-name">Anima</div><div class="alt">备选：Krea 2</div></div>
+        <div class="reason">画风稳、低显存、微调生态</div>
+      </div>
+      <div class="prow">
+        <div class="need">风格迁移／美感创作</div>
+        <div class="arw">→</div>
+        <div><div class="pick-name">Krea 2</div><div class="alt">备选：H3-Image</div></div>
+        <div class="reason">风格还原度 #2，moodboard 多图融合</div>
+      </div>
+      <div class="prow">
+        <div class="need">写实／改图／多参考图／速度</div>
+        <div class="arw">→</div>
+        <div><div class="pick-name">MiniMax H3-Image</div><div class="alt">备选：—</div></div>
+        <div class="reason">AA 双榜可下载模型 #1，10s 4K，≤16 图</div>
+      </div>
+    </div>
+    <p class="so-what">四个场景、四个答案 —— 这就是“没有全能第一”的真正含义。</p>
+  </div>
+</section>
+
+<!-- ================= 14 附录：四张原表 ================= -->
+<section class="slide appendix" data-name="附录·四张原表">
+  <div class="slide-inner">
+    <div class="kicker">附录 A · 原始数据</div>
+    <h2 class="title">四张原表（未删改）</h2>
+
+    <h3>表 1 · 画风迁移能力</h3>
+    <div class="table-wrap"><table>
+      <tr><th>模型</th><th>图→图</th><th>风格参考图</th><th>画风迁移表现</th><th>定位</th></tr>
+      <tr><td>MiniMax H3-Image</td><td>是（改图）</td><td>≤16 张</td><td>AA 编辑 #1，通用最强</td><td>通用</td></tr>
+      <tr><td>Krea 2</td><td>是（风格迁移）</td><td>多图 moodboard</td><td>专项 #2（差 0.14）</td><td>风格／美感</td></tr>
+      <tr><td>Anima</td><td>否（文生图）</td><td>无</td><td>仅二次元画风（标签控制）</td><td>动漫</td></tr>
+      <tr><td>MOSS-Image</td><td>否（文生图）</td><td>无</td><td>无</td><td>排版／文字</td></tr>
+    </table></div>
+
+    <h3>表 2 · 关键指标总表</h3>
+    <div class="table-wrap"><table>
+      <tr><th>项目</th><th>MOSS-Image</th><th>Anima</th><th>Krea 2</th><th>MiniMax H3-Image</th></tr>
+      <tr><td>参数规模</td><td>5B</td><td>约 2B</td><td>约 12–13B</td><td>未公开</td></tr>
+      <tr><td>开源</td><td>Apache-2.0（可商用）</td><td>开源</td><td>开源</td><td>开源</td></tr>
+      <tr><td>主打</td><td>长文字 / 排版</td><td>动漫 / 插画</td><td>风格 / 美感</td><td>通用 / 写实 / 改图</td></tr>
+      <tr><td>参考图 / 改图</td><td>无</td><td>无</td><td>风格参考</td><td>有（≤16 图）</td></tr>
+      <tr><td>权威跑分</td><td>长文字 96.3</td><td>无正式跑分</td><td>AA 约 1035</td><td>AA 文生图 1066 / 编辑 1138</td></tr>
+      <tr><td>速度 / 配置</td><td>—</td><td>很低（6–8GB）</td><td>约 15 秒</td><td>10 秒 4K</td></tr>
+    </table></div>
+
+    <h3>表 3 · 能力维度评分表（主观，初稿）</h3>
+    <div class="table-wrap"><table>
+      <tr><th>能力维度</th><th>MOSS-Image</th><th>Anima</th><th>Krea 2</th><th>MiniMax H3-Image</th></tr>
+      <tr><td>文生图整体质量</td><td>★★☆ 未进 AA 主榜</td><td>★★☆ 垂直强</td><td>★★☆ AA≈1035</td><td>★★★ AA 1066</td></tr>
+      <tr><td>指令遵循（听话程度）</td><td>★★☆</td><td>★★☆（相对 SDXL 高）</td><td>★★☆</td><td>★★★（开源领先）</td></tr>
+      <tr><td>文字渲染（中英文）</td><td>★★★ 长文字最强</td><td>★☆☆（少量字母）</td><td>★☆☆</td><td>★★☆</td></tr>
+      <tr><td>布局 / 构图控制</td><td>★★★（结构化排版）</td><td>★★☆</td><td>★★☆</td><td>★★☆</td></tr>
+      <tr><td>风格控制 / 风格迁移</td><td>★☆☆</td><td>★★☆（画风稳定）</td><td>★★★（迁移 #2）</td><td>★★☆</td></tr>
+      <tr><td>参考图 / 改图</td><td>☆☆☆（无）</td><td>☆☆☆（无）</td><td>★★☆（风格参考）</td><td>★★★（16 图 + 改图）</td></tr>
+      <tr><td>写实感</td><td>★☆☆</td><td>☆☆☆（不擅长）</td><td>★★☆</td><td>★★★</td></tr>
+      <tr><td>动漫 / 插画</td><td>★★☆</td><td>★★★</td><td>★★☆</td><td>★★☆</td></tr>
+      <tr><td>速度 / 效率</td><td>★★☆</td><td>★★★（低显存）</td><td>★★☆（约 15s）</td><td>★★★（10s 4K）</td></tr>
+      <tr><td>多语言提示</td><td>★★★（中英长文字）</td><td>★★☆（标签 + 自然语言）</td><td>★★☆</td><td>★★☆</td></tr>
+    </table></div>
+
+    <h3>表 4 · 选型建议（按场景）</h3>
+    <div class="table-wrap"><table>
+      <tr><th>你的需求</th><th>首选</th><th>理由</th><th>备选</th></tr>
+      <tr><td>海报／信息图／UI／长文字</td><td>MOSS-Image</td><td>长文字 + 结构化排版，开源可商用</td><td>H3-Image（改图微调）</td></tr>
+      <tr><td>二次元／插画／角色</td><td>Anima</td><td>画风稳、低显存、微调生态</td><td>Krea 2</td></tr>
+      <tr><td>风格迁移／美感创作</td><td>Krea 2</td><td>风格还原度 #2，moodboard 多图融合</td><td>H3-Image</td></tr>
+      <tr><td>写实／改图／多参考图／速度</td><td>MiniMax H3-Image</td><td>AA 双榜可下载模型 #1，10s 4K，≤16 图</td><td>—</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= 15 数据来源 ================= -->
+<section class="slide appendix" data-name="附录·数据来源">
+  <div class="slide-inner">
+    <div class="kicker">附录 B · 数据来源</div>
+    <h2 class="title">六、数据来源与参考资料</h2>
+    <p>[1] Artificial Analysis 文生图（开放权重）榜：<a href="https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights" target="_blank" rel="noopener">artificialanalysis.ai/image/leaderboard/text-to-image/open-weights</a></p>
+    <p>[2] Artificial Analysis 图像编辑（开放权重）榜：<a href="https://artificialanalysis.ai/ko/image/leaderboard/editing/open-weights" target="_blank" rel="noopener">artificialanalysis.ai/ko/image/leaderboard/editing/open-weights</a></p>
+    <p>[3] Artificial Analysis Krea 2 Large 模型页：<a href="https://artificialanalysis.ai/image/models/krea-2-large" target="_blank" rel="noopener">artificialanalysis.ai/image/models/krea-2-large</a></p>
+    <p>[4] OrcaRouter《MiniMax-H3-Image 成为两大开放权重榜首》：<a href="https://www.orcarouter.ai/zh-CN/blog/minimax-h3-image-open-weights-number-one" target="_blank" rel="noopener">orcarouter.ai/zh-CN/blog/minimax-h3-image-open-weights-number-one</a></p>
+    <p>[5] MOSS-Image 项目页：<a href="https://openmoss.ai/MOSS-Image/" target="_blank" rel="noopener">openmoss.ai/MOSS-Image/</a> ｜ 代码：<a href="https://github.com/OpenMOSS/MOSS-Image" target="_blank" rel="noopener">github.com/OpenMOSS/MOSS-Image</a></p>
+    <p>[6] 澎湃新闻《MiniMax H3-Image 开源，10 秒内生成 4K 图像》：<a href="https://baijiahao.baidu.com/s?id=1881544476888609529" target="_blank" rel="noopener">baijiahao.baidu.com/s?id=1881544476888609529</a></p>
+    <p>[7] Krea 2 官方页：<a href="https://www.krea.ai/krea-2" target="_blank" rel="noopener">krea.ai/krea-2</a> ｜ 风格迁移评测：<a href="https://www.krea.ai/blog/krea-2-style-transfer-benchmark" target="_blank" rel="noopener">krea.ai/blog/krea-2-style-transfer-benchmark</a></p>
+    <p>[8] Anima 模型页（Hugging Face）：<a href="https://huggingface.co/circlestone-labs/Anima" target="_blank" rel="noopener">huggingface.co/circlestone-labs/Anima</a></p>
+    <p>[9] 36 氪《10 秒直出 4K 图，MiniMax 这个开源图像模型有点东西》：<a href="https://m.36kr.com/p/4065447413306505" target="_blank" rel="noopener">m.36kr.com/p/4065447413306505</a></p>
+  </div>
+</section>
+
+<!-- ================= 16 待验证 ================= -->
+<section class="slide appendix" data-name="附录·待验证">
+  <div class="slide-inner">
+    <div class="kicker">附录 C · 待验证</div>
+    <h2 class="title">附：待补充 / 待验证事项</h2>
+    <ul>
+      <li>Anima 没有正式第三方跑分，建议用统一提示词集（写实／动漫／多人／文字）自测一轮，再纳入横向结论。</li>
+      <li>MOSS-Image 是否进 AA 主榜需持续跟踪；它的长文字／布局／偏好得分与 AA 的 Elo 分不能直接换算。</li>
+      <li>AA 榜单每周更新，本报告数据截至 2026-11 中旬；定稿前请核对最新分数、名次与区间。</li>
+      <li>各模型的微调（LoRA）生态成熟度需进一步调研补充。</li>
+    </ul>
+    <h3>版本与说明</h3>
+    <p>版本 v0.2（初稿）｜日期 2026-11-28｜主基准：Artificial Analysis（AA）图像竞技场 ＋ 专项评测｜报告所用图片均为本地生成。</p>
+  </div>
+</section>
+
 </div>
 
-<script>
-(function () {
-  var links = Array.prototype.slice.call(document.querySelectorAll('.side-nav a, .m-nav a'));
-  var sections = Array.prototype.slice.call(document.querySelectorAll('section[id]'));
-  if (!links.length || !sections.length) return;
-
-  function updateActive() {
-    var marker = window.scrollY + 150;
-    var current = sections[0].id;
-    for (var i = 0; i < sections.length; i++) {
-      if (sections[i].offsetTop <= marker) current = sections[i].id;
-    }
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-      current = sections[sections.length - 1].id;
-    }
-    links.forEach(function (link) {
-      var isActive = link.getAttribute('href') === '#' + current;
-      link.classList.toggle('active', isActive);
-      if (isActive) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-  }
-
-  function onScroll() {
-    window.requestAnimationFrame(updateActive);
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', updateActive);
-  updateActive();
-})();
-</script>
+<!-- ================= 底部 HUD ================= -->
+<nav class="hud" aria-label="浏览控制">
+  <div class="dots" id="dots"></div>
+  <div class="btns">
+    <button type="button" id="btnPrev" aria-label="上一页">←</button>
+    <span class="pg" id="pg">1 / 16</span>
+    <button type="button" id="btnNext" aria-label="下一页">→</button>
+    <button type="button" id="btnBg" aria-pressed="false">B 背景</button>
+    <a href="index.html">首页</a>
+  </div>
+</nav>
 
 <script>
 (function () {
@@ -722,16 +978,6 @@
     carousel.addEventListener('focusin', stop);
     carousel.addEventListener('focusout', start);
 
-    var sx = null;
-    carousel.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; stop(); }, { passive: true });
-    carousel.addEventListener('touchend', function (e) {
-      if (sx === null) return;
-      var dx = e.changedTouches[0].clientX - sx;
-      if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
-      sx = null;
-      start();
-    }, { passive: true });
-
     render();
     start();
     instances.push({ stop: stop, start: start });
@@ -746,12 +992,63 @@
 </script>
 
 <script>
-/* ---------- 背景：与主页共用同一套视频与同一个 localStorage 偏好 ---------- */
 (function () {
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsBox = document.getElementById('dots');
+  var pg = document.getElementById('pg');
+  var idx = 0;
+
+  function width() { return deck.clientWidth; }
+  function paint() {
+    pg.textContent = (idx + 1) + ' / ' + slides.length;
+    Array.prototype.forEach.call(dotsBox.children, function (d, i) { d.classList.toggle('on', i === idx); });
+  }
+  function go(i) {
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    deck.scrollTo({ left: idx * width(), behavior: 'smooth' });
+    paint();
+  }
+
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'dot';
+    d.setAttribute('aria-label', '第 ' + (i + 1) + ' 页：' + (s.getAttribute('data-name') || ''));
+    d.addEventListener('click', function () { go(i); });
+    dotsBox.appendChild(d);
+  });
+
+  document.getElementById('btnNext').addEventListener('click', function () { go(idx + 1); });
+  document.getElementById('btnPrev').addEventListener('click', function () { go(idx - 1); });
+
+  var scrollTimer = null;
+  deck.addEventListener('scroll', function () {
+    if (scrollTimer) window.clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(function () {
+      var i = Math.round(deck.scrollLeft / width());
+      if (i !== idx) { idx = Math.max(0, Math.min(slides.length - 1, i)); paint(); }
+    }, 90);
+  }, { passive: true });
+
+  window.addEventListener('resize', function () {
+    deck.scrollLeft = idx * width();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(idx + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); go(idx - 1); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+  });
+
+  /* 背景：与主页共用视频与 localStorage 偏好 */
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var small = window.matchMedia('(max-width: 920px)');
   var videos = Array.prototype.slice.call(document.querySelectorAll('.bg-video'));
-  var toggles = Array.prototype.slice.call(document.querySelectorAll('[data-bg-toggle]'));
+  var btnBg = document.getElementById('btnBg');
   var NAMES = { day: '晴昼', night: '雨夜' };
   var current = 'day';
 
@@ -759,14 +1056,6 @@
     var src = v.getAttribute(small.matches ? 'data-src-sm' : 'data-src');
     if (v.getAttribute('src') !== src) v.setAttribute('src', src);
   }
-  videos.forEach(pickSrc);
-  if (small.addEventListener) small.addEventListener('change', function () {
-    videos.forEach(function (v) {
-      pickSrc(v);
-      if (v.getAttribute('data-bg') === current && !reduce) v.play().catch(function () {});
-    });
-  });
-
   function setBg(name, save) {
     current = name;
     document.body.setAttribute('data-bg', name);
@@ -776,21 +1065,25 @@
       if (on) { if (!reduce) v.play().catch(function () {}); }
       else { setTimeout(function () { if (!v.classList.contains('is-active')) v.pause(); }, 950); }
     });
-    toggles.forEach(function (b) {
-      var label = b.querySelector('.v');
-      if (label) label.textContent = NAMES[name];
-      b.setAttribute('aria-label', '切换背景，当前：' + NAMES[name]);
-    });
+    btnBg.textContent = 'B 背景 · ' + NAMES[name];
+    btnBg.setAttribute('aria-label', '切换背景，当前：' + NAMES[name]);
     if (save) { try { localStorage.setItem('bg', name); } catch (e) {} }
   }
-  toggles.forEach(function (b) {
-    b.addEventListener('click', function () { setBg(current === 'day' ? 'night' : 'day', true); });
+  videos.forEach(pickSrc);
+  if (small.addEventListener) small.addEventListener('change', function () {
+    videos.forEach(function (v) {
+      pickSrc(v);
+      if (v.getAttribute('data-bg') === current && !reduce) v.play().catch(function () {});
+    });
   });
+  btnBg.addEventListener('click', function () { setBg(current === 'day' ? 'night' : 'day', true); });
   try {
     var saved = localStorage.getItem('bg');
     if (saved === 'day' || saved === 'night') current = saved;
   } catch (e) {}
   setBg(current, false);
+
+  go(0);
 })();
 </script>
 
