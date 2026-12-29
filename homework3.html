@@ -333,6 +333,15 @@
   .live-out img{max-width:100%;max-height:520px;border-radius:10px;border:1px solid var(--line);background:#fff;}
   .live-out figcaption{font-size:12px;color:var(--mute);text-align:center;}
   .live-note{font-size:12px;line-height:1.7;color:var(--mute);margin:12px 0 0;}
+  .live-cloud{margin:14px 0 0;padding:13px 15px;border:1px dashed var(--line);border-radius:10px;background:#fbfaf6;}
+  .live-cloud > b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:8px;}
+  .live-cloud > b span{font-weight:400;font-size:11px;color:var(--mute);margin-left:6px;}
+  .live-cloud-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .live-cloud-list a{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none;color:var(--ink);}
+  .live-cloud-list a:hover{border-color:var(--accent);}
+  .live-cloud-list strong{display:block;font-size:12px;font-weight:600;}
+  .live-cloud-list span{display:block;font-size:11px;line-height:1.5;color:var(--mute);margin-top:2px;}
+  @media (max-width:620px){.live-cloud-list{grid-template-columns:1fr;}}
   .prompt-gen{margin:0 0 16px;border:1px solid var(--line);border-radius:12px;background:#fbfaf6;overflow:hidden;}
   .prompt-gen summary{cursor:pointer;padding:11px 14px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;}
   .prompt-gen summary::-webkit-details-marker{display:none;}
@@ -960,7 +969,7 @@
   <div class="slide-inner">
     <div class="kicker">互动 · 工作台</div>
     <h2 class="title">每个人的审美不同，试试制作你自己的图片</h2>
-    <p class="sub">上文所有模型皆为本地部署，此工作台可调用我的笔记本中的本地模型，性能有限，生成时间较长，仅供参考尝试。感兴趣建议尝试本地部署。</p>
+    <p class="sub">本文所用图片均为本地生成；受站主电脑硬件限制，网站真机工作台目前只接入 Krea 2 工作流（文生图 / 图生图），其余模型提供云端 ComfyUI 工作流链接作展示。感兴趣建议尝试本地部署。</p>
 
     <div class="live">
       <details class="prompt-gen" open>
@@ -1027,8 +1036,19 @@
 
       <p class="live-note">
         说明：这一栏走的是站主电脑上的真实扩散模型，提示词和参考图会离开浏览器。
-        可选 Krea 2 文生图与图生图；Anima、MOSS-Image、MiniMax H3 的工作流还没装上，列表里会灰着，装上就能自动出现。
+        受站主电脑硬件限制，网站上目前只部署了 <b>Krea 2</b> 工作流（文生图 / 图生图）；Anima、MOSS-Image、MiniMax H3-Image 的工作流暂未接入，列表里会灰显。
       </p>
+      <div class="live-cloud">
+        <b>云端 ComfyUI 工作流参考 <span>第三方平台 · 非本站部署，需跳转运行</span></b>
+        <div class="live-cloud-list">
+          <a href="https://www.runninghub.ai/zh-cn/post/2088218690499170305/" target="_blank" rel="noopener"><strong>Krea 2</strong><span>RunningHub · 文生图 + Extra Pass</span></a>
+          <a href="https://www.runninghub.ai/post/2042205608601985025/" target="_blank" rel="noopener"><strong>Anima</strong><span>RunningHub · Preview 3 文生图</span></a>
+          <a href="https://www.runninghub.ai/zh-cn/post/2018979422254145538/" target="_blank" rel="noopener"><strong>Anima</strong><span>RunningHub · 动漫模型全自动反推流</span></a>
+          <a href="https://www.runninghub.ai/zh-cn/post/2112460368795037697" target="_blank" rel="noopener"><strong>MOSS-Image</strong><span>RunningHub · SFT 文生图</span></a>
+          <a href="https://www.runninghub.ai/zh-cn/post/2120808839725920258/" target="_blank" rel="noopener"><strong>MiniMax H3-Image</strong><span>RunningHub · 6 步文生图 4K</span></a>
+          <a href="https://www.runninghub.ai/zh-cn/post/2120410200812343297/" target="_blank" rel="noopener"><strong>MiniMax H3-Image</strong><span>RunningHub · 图片编辑 / 文生图</span></a>
+        </div>
+      </div>
     </div>
   </div>
 </section>
