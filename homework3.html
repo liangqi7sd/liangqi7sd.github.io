@@ -333,6 +333,12 @@
   .live-out img{max-width:100%;max-height:520px;border-radius:10px;border:1px solid var(--line);background:#fff;}
   .live-out figcaption{font-size:12px;color:var(--mute);text-align:center;}
   .live-note{font-size:12px;line-height:1.7;color:var(--mute);margin:12px 0 0;}
+  .live-contact{margin:16px 0 0;padding:14px 16px;border:2px solid #d97706;border-left:8px solid #d97706;border-radius:12px;background:linear-gradient(135deg,#fff8e6,#fff1cc);box-shadow:0 4px 14px rgba(217,119,6,.14);}
+  .live-contact .ct-title{margin:0 0 8px;font-size:15px;font-weight:700;color:#7c2d12;}
+  .live-contact .ct-items{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 8px;font-size:14px;font-weight:700;color:#1d211e;}
+  .live-contact .ct-items a{color:#124a3a;text-decoration:none;border-bottom:2px solid #d97706;padding-bottom:1px;}
+  .live-contact .ct-items a:hover{color:#d97706;}
+  .live-contact .ct-note{margin:0;font-size:12.5px;line-height:1.65;color:#6b4a0f;}
   .live-cloud{margin:14px 0 0;padding:13px 15px;border:1px dashed var(--line);border-radius:10px;background:#fbfaf6;}
   .live-cloud > b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:8px;}
   .live-cloud > b span{font-weight:400;font-size:11px;color:var(--mute);margin-left:6px;}
@@ -1029,6 +1035,15 @@
       </div>
 
       <div class="live-conn" id="liveConn"><span class="dot"></span><span id="liveConnText">正在检查服务连接…</span></div>
+
+      <div class="live-contact">
+        <p class="ct-title">⚠️ 工作流未接通？</p>
+        <div class="ct-items">
+          <span>QQ：<strong>2821015547</strong></span>
+          <span>电话：<a href="tel:18936631112">18936631112</a></span>
+        </div>
+        <p class="ct-note">如果工作流未接通，可能是电脑没开机，联系我调整。</p>
+      </div>
 
       <figure class="live-out" id="liveOut" hidden>
         <img id="liveImg" alt="Krea 2 在本机生成的图">
